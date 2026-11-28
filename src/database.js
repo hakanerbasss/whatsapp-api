@@ -136,6 +136,7 @@ function createTables() {
     CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_username TEXT, action TEXT NOT NULL, target TEXT, details TEXT, ip TEXT, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS auto_reply_log (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(customer_id, contact_phone));
   `);
   saveDb();
 }
@@ -163,6 +164,13 @@ function migrate() {
     // Kişi etiketleri — JSON dizi olarak saklanır (ör. '["VIP","İstanbul"]'), segmentasyon
     // (etikete göre toplu seçim) için.
     { table: 'contacts', column: 'tags', ddl: 'ALTER TABLE contacts ADD COLUMN tags TEXT' },
+    // Basit otomatik yanıt / mesai saati dışı mesajı — bkz. whatsapp.js messages.upsert.
+    { table: 'customers', column: 'auto_reply_enabled', ddl: 'ALTER TABLE customers ADD COLUMN auto_reply_enabled INTEGER DEFAULT 0' },
+    { table: 'customers', column: 'auto_reply_mode', ddl: "ALTER TABLE customers ADD COLUMN auto_reply_mode TEXT DEFAULT 'off_hours'" },
+    { table: 'customers', column: 'auto_reply_text', ddl: 'ALTER TABLE customers ADD COLUMN auto_reply_text TEXT' },
+    { table: 'customers', column: 'auto_reply_start', ddl: "ALTER TABLE customers ADD COLUMN auto_reply_start TEXT DEFAULT '09:00'" },
+    { table: 'customers', column: 'auto_reply_end', ddl: "ALTER TABLE customers ADD COLUMN auto_reply_end TEXT DEFAULT '18:00'" },
+    { table: 'customers', column: 'auto_reply_days', ddl: `ALTER TABLE customers ADD COLUMN auto_reply_days TEXT DEFAULT '["mon","tue","wed","thu","fri"]'` },
   ];
   for (const m of columnAdditions) {
     const existing = all(`PRAGMA table_info(${m.table})`).map(c => c.name);
@@ -518,6 +526,17 @@ function deleteTemplate(id, customerId) {
   run('DELETE FROM message_templates WHERE id=? AND customer_id=?', [id, customerId]);
 }
 
+// ── OTOMATİK YANIT (mesai saati dışı mesajı) ─────────────────────
+// Aynı kişiye art arda gelen mesajlarda spam gibi otomatik yanıt yağdırmamak için: kişi
+// başına günde en fazla 1 kez gönderilir (bkz. whatsapp.js'teki throttle kontrolü).
+function getAutoReplyLastSent(customerId, phone) {
+  return get('SELECT sent_at FROM auto_reply_log WHERE customer_id=? AND contact_phone=?', [customerId, phone])?.sent_at || null;
+}
+function recordAutoReplySent(customerId, phone) {
+  run(`INSERT INTO auto_reply_log (customer_id,contact_phone,sent_at) VALUES (?,?,datetime('now'))
+       ON CONFLICT(customer_id,contact_phone) DO UPDATE SET sent_at=excluded.sent_at`, [customerId, phone]);
+}
+
 // ── ZAMANLANMIŞ TOPLU GÖNDERİM ───────────────────────────────────
 // Tarayıcı kapansa/telefon uyusa bile gönderilsin diye tamamen sunucu tarafında,
 // veritabanına kaydedilmiş bir kuyruk olarak tutulur (bkz. src/scheduler.js).
@@ -564,4 +583,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent };

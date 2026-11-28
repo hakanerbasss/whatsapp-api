@@ -317,6 +317,8 @@ async function startConnection(customerId, method = 'qr', phoneNumber = null) {
       db.unarchiveChat(customerId, phone); // Gerçek WhatsApp'ta olduğu gibi: yeni mesaj gelince arşivden kendiliğinden çıkar
       waEvents.emit(`chat_${customerId}_${phone}`, { event: 'message', ...row });
 
+      maybeSendAutoReply(customerId, customer, phone).catch(() => {});
+
       const contact = db.getContactByPhone(customerId, phone);
       // Sohbet geçmişine her zaman eklenir (yukarıda); push bildirimi ayrı bir tercih — gerçek
       // WhatsApp uygulaması zaten bildirim attığı için bazı müşteriler bunu kapatmak isteyebilir.
@@ -390,6 +392,38 @@ async function sendMessage(customerId, to, content) {
 }
 
 // Sohbet ekranından gönderim — mesajı WhatsApp'a yollar VE geçmişe kaydeder.
+// Basit otomatik yanıt / mesai saati dışı mesajı — gerçek bir müşteri ayarı, kodda sabit değil.
+// "off_hours" modunda yalnızca tanımlı mesai saatleri/günleri DIŞINDA; "always" modunda her
+// zaman tetiklenir. auto_reply_days bugünü içermiyorsa (ör. hafta sonu) gün tamamen "mesai
+// dışı" sayılır.
+function isWithinBusinessHours(customer) {
+  const now = new Date();
+  const dayNames = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const today = dayNames[now.getDay()];
+  let businessDays;
+  try { businessDays = JSON.parse(customer.auto_reply_days || '[]'); } catch (e) { businessDays = []; }
+  if (!businessDays.includes(today)) return false;
+  const [startH, startM] = (customer.auto_reply_start || '09:00').split(':').map(Number);
+  const [endH, endM] = (customer.auto_reply_end || '18:00').split(':').map(Number);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return nowMinutes >= (startH * 60 + startM) && nowMinutes < (endH * 60 + endM);
+}
+
+// Aynı kişiye art arda gelen mesajlarda otomatik yanıt spam'i olmasın diye kişi başına
+// 24 saatte en fazla 1 kez gönderilir (bkz. database.js'deki auto_reply_log).
+async function maybeSendAutoReply(customerId, customer, phone) {
+  if (!customer?.auto_reply_enabled || !customer.auto_reply_text) return;
+  if (customer.auto_reply_mode === 'off_hours' && isWithinBusinessHours(customer)) return;
+  const lastSent = db.getAutoReplyLastSent(customerId, phone);
+  if (lastSent && (Date.now() - new Date(lastSent + 'Z').getTime()) < 24 * 60 * 60 * 1000) return;
+  try {
+    await sendChatMessage(customerId, phone, { type: 'text', text: customer.auto_reply_text });
+    db.recordAutoReplySent(customerId, phone);
+  } catch (e) {
+    console.error(`⚠️  Otomatik yanıt gönderilemedi (müşteri ${customerId}):`, e.message);
+  }
+}
+
 async function sendChatMessage(customerId, to, opts) {
   const { type, text, mediaBuffer, mediaMimetype, filename, ptt } = opts;
   const phone = normalizePhone(to);
@@ -412,6 +446,10 @@ async function sendChatMessage(customerId, to, opts) {
 
   const result = await sendMessage(customerId, phone, content);
   const waMessageId = result?.key?.id || null;
+  // Ses için gerçekte gönderilen (buildAudioContent'in olası webm→ogg dönüşümünden geçmiş)
+  // buffer/mimetype kaydediliyor — diğer tiplerde girdiyle aynı.
+  const finalBuffer = type === 'audio' ? content.audio : mediaBuffer;
+  const finalMimetype = type === 'audio' ? content.mimetype : mediaMimetype;
   const mediaPath = finalBuffer ? saveMediaBuffer(customerId, finalBuffer, finalMimetype, filename) : null;
 
   return db.addMessage(customerId, phone, 'out', type, text || null, mediaPath, finalMimetype || null, waMessageId, 'sent');

@@ -185,6 +185,52 @@ input:focus{border-color:var(--accent);}
       </div>
     </div>
 
+    <!-- Otomatik Yanıt / Mesai Saati Dışı Mesajı -->
+    <div class="card">
+      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> Otomatik Yanıt</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Gelen bir mesaja otomatik olarak önceden tanımlı bir yanıt gönderin</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
+        <div style="font-size:13px">Otomatik yanıtı aç</div>
+        <button id="ar-enabled-toggle" onclick="toggleAutoReplyEnabled()" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
+          <span id="ar-enabled-dot" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s"></span>
+        </button>
+      </div>
+      <div id="ar-fields" style="display:none">
+        <div style="margin-bottom:8px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Yanıt metni</label>
+          <textarea id="ar-text" rows="3" placeholder="Örn: Mesajınız için teşekkürler, mesai saatleri içinde size dönüş yapacağız." style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;resize:vertical"></textarea>
+        </div>
+        <div style="margin-bottom:8px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Ne zaman gönderilsin</label>
+          <select id="ar-mode" onchange="updateAutoReplyModeVisibility()" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
+            <option value="off_hours">Sadece mesai saatleri dışında</option>
+            <option value="always">Her zaman (gelen her ilk mesajda)</option>
+          </select>
+        </div>
+        <div id="ar-hours-fields">
+          <div style="display:flex;gap:10px;margin-bottom:8px">
+            <div style="flex:1">
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesai başlangıcı</label>
+              <input type="time" id="ar-start" value="09:00" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesai bitişi</label>
+              <input type="time" id="ar-end" value="18:00" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
+            </div>
+          </div>
+          <div style="margin-bottom:8px">
+            <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesai günleri</label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px" id="ar-days"></div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin:4px 0 10px;line-height:1.5">
+          Aynı kişiye 24 saat içinde en fazla 1 kez gönderilir (spam gibi algılanmasın diye).
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="saveAutoReply()">Kaydet</button>
+      <div id="ar-result" style="margin-top:8px;font-size:12px"></div>
+    </div>
+
     <!-- API Token -->
     <div class="card">
       <div class="card-title">API Token</div>
@@ -422,6 +468,7 @@ function renderDashboard(d, token) {
   renderScheduledNotifyToggle();
   notifyIncomingPref = d.notify_incoming_messages !== false;
   renderIncomingNotifyToggle();
+  initAutoReplyForm(d.auto_reply);
 
   // Token 90 günden eski ise periyodik yenileme önerisi göster — zorunlu değil, sadece hatırlatma.
   const reminder = document.getElementById('token-age-reminder');
@@ -883,6 +930,75 @@ async function toggleIncomingNotify() {
     renderIncomingNotifyToggle();
     uiToast('Kaydedilemedi: ' + e.message, 'err');
   }
+}
+
+// ── OTOMATİK YANIT ─────────────────────────────────────────────────
+const AR_DAY_LABELS = { mon: 'Pzt', tue: 'Sal', wed: 'Çar', thu: 'Per', fri: 'Cum', sat: 'Cmt', sun: 'Paz' };
+let autoReplyEnabledPref = false;
+let autoReplySelectedDays = new Set();
+
+function initAutoReplyForm(ar) {
+  ar = ar || {};
+  autoReplyEnabledPref = !!ar.enabled;
+  autoReplySelectedDays = new Set(ar.days || ['mon', 'tue', 'wed', 'thu', 'fri']);
+  document.getElementById('ar-text').value = ar.text || '';
+  document.getElementById('ar-mode').value = ar.mode || 'off_hours';
+  document.getElementById('ar-start').value = ar.start || '09:00';
+  document.getElementById('ar-end').value = ar.end || '18:00';
+  renderAutoReplyDays();
+  renderAutoReplyToggle();
+  updateAutoReplyModeVisibility();
+}
+
+function renderAutoReplyDays() {
+  const el = document.getElementById('ar-days');
+  el.innerHTML = Object.entries(AR_DAY_LABELS).map(([key, label]) => {
+    const active = autoReplySelectedDays.has(key);
+    return `<button type="button" onclick="toggleAutoReplyDay('${key}')" style="font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid ${active ? 'var(--accent)' : 'var(--border)'};background:${active ? 'rgba(37,211,102,.15)' : 'var(--surface)'};color:${active ? 'var(--accent)' : 'var(--muted)'};cursor:pointer">${label}</button>`;
+  }).join('');
+}
+
+function toggleAutoReplyDay(key) {
+  if (autoReplySelectedDays.has(key)) autoReplySelectedDays.delete(key); else autoReplySelectedDays.add(key);
+  renderAutoReplyDays();
+}
+
+function renderAutoReplyToggle() {
+  const toggle = document.getElementById('ar-enabled-toggle');
+  const dot = document.getElementById('ar-enabled-dot');
+  toggle.style.background = autoReplyEnabledPref ? 'var(--accent)' : 'var(--border)';
+  dot.style.transform = autoReplyEnabledPref ? 'translateX(18px)' : 'translateX(0)';
+  document.getElementById('ar-fields').style.display = autoReplyEnabledPref ? 'block' : 'none';
+}
+
+function toggleAutoReplyEnabled() {
+  autoReplyEnabledPref = !autoReplyEnabledPref;
+  renderAutoReplyToggle();
+}
+
+function updateAutoReplyModeVisibility() {
+  const isOffHours = document.getElementById('ar-mode').value === 'off_hours';
+  document.getElementById('ar-hours-fields').style.display = isOffHours ? 'block' : 'none';
+}
+
+async function saveAutoReply() {
+  const text = document.getElementById('ar-text').value.trim();
+  if (autoReplyEnabledPref && !text) { uiToast('Yanıt metni gerekli', 'err'); return; }
+  const payload = {
+    enabled: autoReplyEnabledPref,
+    mode: document.getElementById('ar-mode').value,
+    text,
+    start: document.getElementById('ar-start').value,
+    end: document.getElementById('ar-end').value,
+    days: [...autoReplySelectedDays]
+  };
+  const el = document.getElementById('ar-result');
+  const r = await fetch('/api/auto-reply', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
+    body: JSON.stringify(payload)
+  });
+  const data = await r.json();
+  el.innerHTML = data.ok ? '<span style="color:var(--accent)">✅ Kaydedildi!</span>' : `<span style="color:var(--red)">❌ Hata: ${data.error}</span>`;
 }
 </script>
 <script>

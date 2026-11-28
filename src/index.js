@@ -869,6 +869,27 @@ app.post('/api/notify-prefs', customerAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// Basit otomatik yanıt / mesai saati dışı mesajı — bkz. whatsapp.js maybeSendAutoReply.
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+app.post('/api/auto-reply', customerAuth, (req, res) => {
+  const b = req.body || {};
+  const text = (b.text || '').toString().trim();
+  if (b.enabled && !text) return res.status(400).json({ error: 'Otomatik yanıt metni gerekli' });
+  const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const start = timeRe.test(b.start) ? b.start : '09:00';
+  const end = timeRe.test(b.end) ? b.end : '18:00';
+  const days = Array.isArray(b.days) ? b.days.filter(d => WEEKDAY_KEYS.includes(d)) : [];
+  db.updateCustomer(req.customer.id, {
+    auto_reply_enabled: b.enabled ? 1 : 0,
+    auto_reply_mode: b.mode === 'always' ? 'always' : 'off_hours',
+    auto_reply_text: text,
+    auto_reply_start: start,
+    auto_reply_end: end,
+    auto_reply_days: JSON.stringify(days)
+  });
+  res.json({ ok: true });
+});
+
 // Numara kontrolü
 app.post('/api/check', customerAuth, async (req, res) => {
   const { phones } = req.body;
@@ -1508,6 +1529,14 @@ app.get('/api/musteri/dashboard', customerAuthDashboard, (req, res) => {
     notify_scheduled: !!c.notify_scheduled,
     notify_incoming_messages: !!c.notify_incoming_messages,
     token_age_days: tokenAgeDays,
+    auto_reply: {
+      enabled: !!c.auto_reply_enabled,
+      mode: c.auto_reply_mode || 'off_hours',
+      text: c.auto_reply_text || '',
+      start: c.auto_reply_start || '09:00',
+      end: c.auto_reply_end || '18:00',
+      days: JSON.parse(c.auto_reply_days || '["mon","tue","wed","thu","fri"]')
+    },
     packages: JSON.parse(db.getSetting('packages') || '[]'),
     contact: {
       phone: db.getSetting('contact_phone') || null,
