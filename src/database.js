@@ -137,6 +137,7 @@ function createTables() {
     CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_username TEXT, action TEXT NOT NULL, target TEXT, details TEXT, ip TEXT, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS auto_reply_log (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(customer_id, contact_phone));
+    CREATE TABLE IF NOT EXISTS changelog (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
   `);
   saveDb();
 }
@@ -171,6 +172,9 @@ function migrate() {
     { table: 'customers', column: 'auto_reply_start', ddl: "ALTER TABLE customers ADD COLUMN auto_reply_start TEXT DEFAULT '09:00'" },
     { table: 'customers', column: 'auto_reply_end', ddl: "ALTER TABLE customers ADD COLUMN auto_reply_end TEXT DEFAULT '18:00'" },
     { table: 'customers', column: 'auto_reply_days', ddl: `ALTER TABLE customers ADD COLUMN auto_reply_days TEXT DEFAULT '["mon","tue","wed","thu","fri"]'` },
+    // Uygulama içi "yenilikler" paneli — müşteri hangi yenilik kaydına kadar gördüğünü tutar
+    // (rozet sayısı: changelog.id > last_seen_changelog_id olan kayıt sayısı).
+    { table: 'customers', column: 'last_seen_changelog_id', ddl: 'ALTER TABLE customers ADD COLUMN last_seen_changelog_id INTEGER DEFAULT 0' },
   ];
   for (const m of columnAdditions) {
     const existing = all(`PRAGMA table_info(${m.table})`).map(c => c.name);
@@ -537,6 +541,25 @@ function recordAutoReplySent(customerId, phone) {
        ON CONFLICT(customer_id,contact_phone) DO UPDATE SET sent_at=excluded.sent_at`, [customerId, phone]);
 }
 
+// ── YENİLİKLER (uygulama içi değişiklik günlüğü / "yenilikler" paneli) ───
+// Admin kısa duyuru/değişiklik kayıtları yazar, müşteri panelinde rozet + liste olarak görünür.
+// Bu, WhatsApp üzerinden gönderilen "Duyuru" (broadcast) özelliğinden farklıdır — tamamen
+// uygulama içinde kalır, müşterinin telefonuna WhatsApp mesajı gitmez.
+function createChangelogEntry(title, body) {
+  run('INSERT INTO changelog (title,body) VALUES (?,?)', [title, body]);
+  return get('SELECT * FROM changelog WHERE id = last_insert_rowid()');
+}
+function getChangelogEntries({ limit = 50, offset = 0 } = {}) {
+  return all('SELECT * FROM changelog ORDER BY id DESC LIMIT ? OFFSET ?', [limit, offset]);
+}
+function getChangelogEntry(id) { return get('SELECT * FROM changelog WHERE id=?', [id]); }
+function updateChangelogEntry(id, data) {
+  run('UPDATE changelog SET title=?, body=? WHERE id=?', [data.title, data.body, id]);
+}
+function deleteChangelogEntry(id) { run('DELETE FROM changelog WHERE id=?', [id]); }
+function getLatestChangelogId() { return get('SELECT MAX(id) as m FROM changelog')?.m || 0; }
+function setLastSeenChangelog(customerId, id) { run('UPDATE customers SET last_seen_changelog_id=? WHERE id=?', [id, customerId]); }
+
 // ── ZAMANLANMIŞ TOPLU GÖNDERİM ───────────────────────────────────
 // Tarayıcı kapansa/telefon uyusa bile gönderilsin diye tamamen sunucu tarafında,
 // veritabanına kaydedilmiş bir kuyruk olarak tutulur (bkz. src/scheduler.js).
@@ -583,4 +606,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog };

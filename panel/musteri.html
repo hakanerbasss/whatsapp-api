@@ -95,6 +95,7 @@ input:focus{border-color:var(--accent);}
 <div id="dashboard" style="display:none">
   <div class="top-bar">
     <a href="/" class="icon-btn" title="Admin Panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
+    <button class="icon-btn" id="changelog-btn" onclick="openChangelog()" title="Yenilikler" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg><span id="changelog-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--accent);color:#000;font-size:10px;font-weight:800;border-radius:9px;min-width:17px;height:17px;padding:0 4px;align-items:center;justify-content:center;line-height:17px;text-align:center"></span></button>
     <button class="icon-btn" id="pwa-install-btn" title="Uygulamayı İndir" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
     <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Tema"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
   </div>
@@ -469,6 +470,7 @@ function renderDashboard(d, token) {
   notifyIncomingPref = d.notify_incoming_messages !== false;
   renderIncomingNotifyToggle();
   initAutoReplyForm(d.auto_reply);
+  updateChangelogBadge(d.unread_changelog || 0);
 
   // Token 90 günden eski ise periyodik yenileme önerisi göster — zorunlu değil, sadece hatırlatma.
   const reminder = document.getElementById('token-age-reminder');
@@ -999,6 +1001,36 @@ async function saveAutoReply() {
   });
   const data = await r.json();
   el.innerHTML = data.ok ? '<span style="color:var(--accent)">✅ Kaydedildi!</span>' : `<span style="color:var(--red)">❌ Hata: ${data.error}</span>`;
+}
+
+// ── YENİLİKLER ─────────────────────────────────────────────────────
+function changelogEscapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+function updateChangelogBadge(n) {
+  const el = document.getElementById('changelog-badge');
+  if (!el) return;
+  if (n > 0) { el.textContent = n > 9 ? '9+' : n; el.style.display = 'flex'; }
+  else { el.style.display = 'none'; }
+}
+
+async function openChangelog() {
+  const r = await fetch('/api/changelog', { headers: { 'x-api-token': currentToken } });
+  const data = await r.json();
+  if (!data.ok) { uiToast('Yenilikler yüklenemedi', 'err'); return; }
+
+  const rows = (data.entries || []).map(e => `
+    <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="font-weight:600;margin-bottom:4px">${changelogEscapeHtml(e.title)}</div>
+      <div style="font-size:13px;color:var(--muted);white-space:pre-wrap;margin-bottom:4px">${changelogEscapeHtml(e.body)}</div>
+      <div style="font-size:11px;color:var(--muted)">${new Date(e.created_at + 'Z').toLocaleDateString('tr-TR')}</div>
+    </div>`).join('');
+
+  uiSheet('Yenilikler', rows || '<div style="text-align:center;color:var(--muted);padding:30px">Henüz bir kayıt yok</div>');
+
+  updateChangelogBadge(0);
+  await fetch('/api/changelog/seen', { method: 'POST', headers: { 'x-api-token': currentToken } });
 }
 </script>
 <script>

@@ -579,6 +579,51 @@ app.delete('/api/admin/backups/:filename', adminAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// ── YENİLİKLER (uygulama içi değişiklik günlüğü) ──────────────────
+// WhatsApp üzerinden gönderilen "Duyuru" (bkz. /api/admin/broadcast) ile karıştırılmasın —
+// bu tamamen uygulama içinde kalır, müşteri panelinde rozet + liste olarak görünür.
+app.get('/api/admin/changelog', adminAuth, (req, res) => {
+  res.json({ ok: true, entries: db.getChangelogEntries({ limit: 200 }) });
+});
+
+app.post('/api/admin/changelog', adminAuth, (req, res) => {
+  const title = (req.body?.title || '').toString().trim();
+  const body = (req.body?.body || '').toString().trim();
+  if (!title || !body) return res.status(400).json({ error: 'Başlık ve içerik gerekli' });
+  const entry = db.createChangelogEntry(title, body);
+  logAdminAction(req, 'changelog.create', String(entry.id), { title });
+  res.json({ ok: true, entry });
+});
+
+app.put('/api/admin/changelog/:id', adminAuth, (req, res) => {
+  const existing = db.getChangelogEntry(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Kayıt bulunamadı' });
+  const title = (req.body?.title || '').toString().trim();
+  const body = (req.body?.body || '').toString().trim();
+  if (!title || !body) return res.status(400).json({ error: 'Başlık ve içerik gerekli' });
+  db.updateChangelogEntry(req.params.id, { title, body });
+  logAdminAction(req, 'changelog.update', req.params.id, { title });
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/changelog/:id', adminAuth, (req, res) => {
+  const existing = db.getChangelogEntry(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Kayıt bulunamadı' });
+  db.deleteChangelogEntry(req.params.id);
+  logAdminAction(req, 'changelog.delete', req.params.id, { title: existing.title });
+  res.json({ ok: true });
+});
+
+// Müşteri tarafı: yenilikler listesi + "görüldü" işaretleme (rozet sıfırlama).
+app.get('/api/changelog', customerAuth, (req, res) => {
+  res.json({ ok: true, entries: db.getChangelogEntries({ limit: 30 }), last_seen_id: req.customer.last_seen_changelog_id || 0 });
+});
+
+app.post('/api/changelog/seen', customerAuth, (req, res) => {
+  db.setLastSeenChangelog(req.customer.id, db.getLatestChangelogId());
+  res.json({ ok: true });
+});
+
 // Plan yükselt + otomatik WhatsApp mesajı
 app.post('/api/admin/customers/:id/upgrade', adminAuth, async (req, res) => {
   const { plan, daily_limit, expires_at } = req.body;
@@ -1529,6 +1574,7 @@ app.get('/api/musteri/dashboard', customerAuthDashboard, (req, res) => {
     notify_scheduled: !!c.notify_scheduled,
     notify_incoming_messages: !!c.notify_incoming_messages,
     token_age_days: tokenAgeDays,
+    unread_changelog: Math.max(0, db.getLatestChangelogId() - (c.last_seen_changelog_id || 0)),
     auto_reply: {
       enabled: !!c.auto_reply_enabled,
       mode: c.auto_reply_mode || 'off_hours',
