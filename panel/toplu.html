@@ -201,7 +201,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
       <!-- Metin -->
       <div id="type-text">
         <div class="field">
-          <label>Mesaj *</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <label style="margin:0">Mesaj *</label>
+            <button type="button" onclick="openTemplates()" style="font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--accent2);background:rgba(0,212,255,.08);color:var(--accent2);cursor:pointer;display:inline-flex;align-items:center;gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg> Şablonlar</button>
+          </div>
           <textarea id="msg-text" rows="4" placeholder="Mesajınızı yazın...&#10;&#10;{isim} yazarsanız kişi adı ile değiştirilir"></textarea>
         </div>
         <div style="font-size:11px;color:var(--muted)">💡 {isim} → kişinin adı ile değiştirilir</div>
@@ -1477,6 +1480,93 @@ async function showJobDetails(id) {
     btn.onclick = () => { sheet.close(); startEditJob(job); };
     sheet.bodyEl.appendChild(btn);
   }
+}
+
+// ── MESAJ ŞABLONLARI ──────────────────────────────────────────────
+async function openTemplates() {
+  const sheet = uiSheet('📄 Mesaj Şablonları', '<div id="tpl-list" style="min-height:40px">Yükleniyor...</div>');
+  await renderTemplateList(sheet.bodyEl);
+}
+
+async function renderTemplateList(bodyEl) {
+  const r = await fetch('/api/templates', { headers: { 'x-api-token': currentToken } });
+  const data = await r.json();
+  const templates = data.templates || [];
+
+  const rows = templates.map(t => `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px">
+      <div style="font-weight:600;font-size:13px;margin-bottom:4px">${t.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;white-space:pre-wrap">${(t.body || '').slice(0, 120)}${t.body.length > 120 ? '…' : ''}</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-primary" style="flex:1;padding:6px;font-size:12px" onclick="useTemplate(${t.id})">Kullan</button>
+        <button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="editTemplatePrompt(${t.id},'${t.name.replace(/'/g, "\\'")}')">Düzenle</button>
+        <button class="btn btn-danger" style="padding:6px 10px;font-size:12px" onclick="deleteTemplateRow(${t.id})">Sil</button>
+      </div>
+    </div>`).join('');
+
+  bodyEl.innerHTML = `
+    <div id="tpl-list">${rows || '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">Henüz şablon yok</div>'}</div>
+    <button class="btn btn-green btn-full" style="margin-top:8px" onclick="saveCurrentAsTemplate()">+ Mevcut Mesajı Şablon Olarak Kaydet</button>`;
+}
+
+async function useTemplate(id) {
+  const r = await fetch('/api/templates', { headers: { 'x-api-token': currentToken } });
+  const data = await r.json();
+  const t = (data.templates || []).find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('msg-text').value = t.body;
+  document.querySelector('.ui-modal-backdrop')?.remove();
+  uiToast('Şablon dolduruldu', 'ok');
+}
+
+async function saveCurrentAsTemplate() {
+  const body = document.getElementById('msg-text').value.trim();
+  if (!body) { uiToast('Önce bir mesaj yazın', 'err'); return; }
+  const name = await uiPrompt('Şablon adı (örn: Hoşgeldin mesajı):');
+  if (!name) return;
+  const r = await fetch('/api/templates', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
+    body: JSON.stringify({ name, body })
+  });
+  const data = await r.json();
+  if (!data.ok) { uiToast('Hata: ' + data.error, 'err'); return; }
+  uiToast('Şablon kaydedildi', 'ok');
+  const list = document.getElementById('tpl-list')?.closest('.ui-sheet-body');
+  if (list) renderTemplateList(list);
+}
+
+async function editTemplatePrompt(id, currentName) {
+  const r = await fetch('/api/templates', { headers: { 'x-api-token': currentToken } });
+  const data = await r.json();
+  const t = (data.templates || []).find(x => x.id === id);
+  if (!t) return;
+
+  const editSheet = uiSheet('Şablonu Düzenle', `
+    <div class="field"><label>Şablon adı</label><input id="tpl-edit-name" value="${t.name.replace(/"/g, '&quot;')}"></div>
+    <div class="field"><label>Mesaj içeriği</label><textarea id="tpl-edit-body" rows="5">${t.body}</textarea></div>
+    <button class="btn btn-primary btn-full" onclick="submitTemplateEdit(${id})">Kaydet</button>
+  `);
+}
+
+async function submitTemplateEdit(id) {
+  const name = document.getElementById('tpl-edit-name').value.trim();
+  const body = document.getElementById('tpl-edit-body').value.trim();
+  if (!name || !body) { uiToast('Ad ve mesaj gerekli', 'err'); return; }
+  const r = await fetch(`/api/templates/${id}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
+    body: JSON.stringify({ name, body })
+  });
+  const data = await r.json();
+  if (!data.ok) { uiToast('Hata: ' + data.error, 'err'); return; }
+  document.querySelectorAll('.ui-modal-backdrop').forEach(el => el.remove());
+  uiToast('Şablon güncellendi', 'ok');
+}
+
+async function deleteTemplateRow(id) {
+  if (!await uiConfirm('Bu şablon silinsin mi?', { danger: true, confirmLabel: 'Sil' })) return;
+  await fetch(`/api/templates/${id}`, { method: 'DELETE', headers: { 'x-api-token': currentToken } });
+  const list = document.getElementById('tpl-list')?.closest('.ui-sheet-body');
+  if (list) renderTemplateList(list);
 }
 
 function setTypeByName(type) {

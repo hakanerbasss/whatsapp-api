@@ -135,6 +135,7 @@ function createTables() {
     CREATE TABLE IF NOT EXISTS archived_chats (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, archived_at TEXT DEFAULT (datetime('now')), PRIMARY KEY(customer_id, contact_phone));
     CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_username TEXT, action TEXT NOT NULL, target TEXT, details TEXT, ip TEXT, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
   `);
   saveDb();
 }
@@ -482,6 +483,24 @@ function getAuditLog({ limit = 100, offset = 0 } = {}) {
   return all('SELECT * FROM audit_log ORDER BY id DESC LIMIT ? OFFSET ?', [limit, offset]);
 }
 
+// ── MESAJ ŞABLONLARI ─────────────────────────────────────────────
+function createTemplate(customerId, name, body) {
+  run('INSERT INTO message_templates (customer_id,name,body) VALUES (?,?,?)', [customerId, name, body]);
+  return get('SELECT * FROM message_templates WHERE id = last_insert_rowid()');
+}
+function getTemplates(customerId) {
+  return all('SELECT * FROM message_templates WHERE customer_id=? ORDER BY name COLLATE NOCASE', [customerId]);
+}
+function getTemplate(id, customerId) {
+  return get('SELECT * FROM message_templates WHERE id=? AND customer_id=?', [id, customerId]);
+}
+function updateTemplate(id, customerId, data) {
+  run('UPDATE message_templates SET name=?, body=? WHERE id=? AND customer_id=?', [data.name, data.body, id, customerId]);
+}
+function deleteTemplate(id, customerId) {
+  run('DELETE FROM message_templates WHERE id=? AND customer_id=?', [id, customerId]);
+}
+
 // ── ZAMANLANMIŞ TOPLU GÖNDERİM ───────────────────────────────────
 // Tarayıcı kapansa/telefon uyusa bile gönderilsin diye tamamen sunucu tarafında,
 // veritabanına kaydedilmiş bir kuyruk olarak tutulur (bkz. src/scheduler.js).
@@ -528,4 +547,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate };

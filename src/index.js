@@ -1258,6 +1258,33 @@ app.get('/api/contacts', customerAuth, (req, res) => {
   res.json({ ok: true, contacts: db.getContacts(req.customer.id) });
 });
 
+// ── MESAJ ŞABLONLARI ──────────────────────────────────────────────
+app.get('/api/templates', customerAuth, (req, res) => {
+  res.json({ ok: true, templates: db.getTemplates(req.customer.id) });
+});
+
+app.post('/api/templates', customerAuth, (req, res) => {
+  const name = (req.body.name || '').toString().trim();
+  const body = (req.body.body || '').toString().trim();
+  if (!name || !body) return res.status(400).json({ error: 'Ad ve mesaj metni gerekli' });
+  res.json({ ok: true, template: db.createTemplate(req.customer.id, name, body) });
+});
+
+app.put('/api/templates/:id', customerAuth, (req, res) => {
+  const existing = db.getTemplate(req.params.id, req.customer.id);
+  if (!existing) return res.status(404).json({ error: 'Şablon bulunamadı' });
+  const name = (req.body.name || '').toString().trim();
+  const body = (req.body.body || '').toString().trim();
+  if (!name || !body) return res.status(400).json({ error: 'Ad ve mesaj metni gerekli' });
+  db.updateTemplate(req.params.id, req.customer.id, { name, body });
+  res.json({ ok: true });
+});
+
+app.delete('/api/templates/:id', customerAuth, (req, res) => {
+  db.deleteTemplate(req.params.id, req.customer.id);
+  res.json({ ok: true });
+});
+
 app.post('/api/contacts', customerAuth, (req, res) => {
   const name = (req.body.name || '').toString().trim();
   const phone = wa.normalizePhone(req.body.phone || '');
