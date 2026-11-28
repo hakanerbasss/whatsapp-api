@@ -440,6 +440,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
       </div>
     </div>
 
+    <!-- Kampanya Analitiği — akordeon, varsayılan kapalı; "Zamanlanmış Gönderimler" ile aynı
+         veriden (geçmiş kampanyalar) hesaplanır, ayrıca bir API çağrısı gerektirmez -->
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleAccordion('acc-analytics')">
+        <div class="accordion-title-wrap">
+          <span class="accordion-title">Kampanya Analitiği</span>
+          <span class="accordion-summary" id="analytics-summary">—</span>
+        </div>
+        <span class="accordion-arrow" id="arrow-acc-analytics">▼</span>
+      </div>
+      <div class="accordion-body" id="acc-analytics">
+        <div id="analytics-content"><div style="text-align:center;color:var(--muted);padding:16px;font-size:13px">Yükleniyor...</div></div>
+      </div>
+    </div>
+
     <!-- İlerleme -->
     <div id="progress-card" class="card" style="display:none;margin-top:12px">
       <div class="card-title">Gönderim Durumu</div>
@@ -589,6 +604,7 @@ window.addEventListener('DOMContentLoaded', () => {
   restoreAccordionState('acc-rehber', true);
   restoreAccordionState('acc-settings', false);
   restoreAccordionState('acc-scheduled', false);
+  restoreAccordionState('acc-analytics', false);
 
   const urlToken = new URLSearchParams(window.location.search).get('token');
   const savedToken = localStorage.getItem('wa_customer_token');
@@ -1406,7 +1422,69 @@ async function loadScheduledJobs() {
     const data = await r.json();
     if (!data.ok) return;
     renderScheduledJobs(data.jobs);
+    renderCampaignAnalytics(data.jobs);
   } catch (e) {}
+}
+
+// Ayrı bir API çağrısı gerektirmez — zaten çekilmiş kampanya (zamanlanmış/toplu iş) listesinden
+// toplamları hesaplar. "Kampanya" burada bir toplu/zamanlanmış gönderim işi demektir; tek tek
+// /api/send çağrılarıyla gönderilen mesajlar (message_logs) bu özete dahil değildir.
+function renderCampaignAnalytics(jobs) {
+  const summaryEl = document.getElementById('analytics-summary');
+  const el = document.getElementById('analytics-content');
+  const finished = jobs.filter(j => j.status !== 'pending' || j.sent_count + j.fail_count > 0);
+
+  if (!finished.length) {
+    summaryEl.textContent = 'Henüz yok';
+    el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px">Henüz tamamlanmış bir kampanya yok.</div>';
+    return;
+  }
+
+  let totalSent = 0, totalFail = 0;
+  const typeCounts = {};
+  finished.forEach(j => {
+    totalSent += (j.total_sent_count || j.sent_count || 0);
+    totalFail += (j.total_fail_count || j.fail_count || 0);
+    typeCounts[j.message_type] = (typeCounts[j.message_type] || 0) + 1;
+  });
+  const totalAttempted = totalSent + totalFail;
+  const successRate = totalAttempted ? Math.round((totalSent / totalAttempted) * 100) : 0;
+
+  summaryEl.textContent = `${finished.length} kampanya · %${successRate} başarı`;
+
+  const typeRows = Object.entries(typeCounts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([type, count]) => {
+      const pct = Math.round((count / finished.length) * 100);
+      return `
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">
+          <span>${JOB_TYPE_LABEL[type] || type}</span><span style="color:var(--muted)">${count} kampanya (%${pct})</span>
+        </div>
+        <div style="height:6px;border-radius:3px;background:var(--border);overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:var(--accent2)"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:800">${finished.length}</div>
+        <div style="font-size:11px;color:var(--muted)">Toplam Kampanya</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:800;color:var(--accent)">${totalSent}</div>
+        <div style="font-size:11px;color:var(--muted)">Gönderilen Mesaj</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:800;color:${successRate >= 90 ? 'var(--accent)' : successRate >= 70 ? 'var(--yellow)' : 'var(--red)'}">%${successRate}</div>
+        <div style="font-size:11px;color:var(--muted)">Başarı Oranı</div>
+      </div>
+    </div>
+    ${totalFail ? `<div style="font-size:12px;color:var(--red);margin-bottom:12px">⚠️ Toplam ${totalFail} mesaj başarısız oldu</div>` : ''}
+    <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--muted)">MESAJ TİPİNE GÖRE DAĞILIM</div>
+    ${typeRows}`;
 }
 
 function renderScheduledJobs(jobs) {
