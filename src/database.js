@@ -160,6 +160,9 @@ function migrate() {
     // Sabit bir DEFAULT satır bazlı created_at'i taşıyamaz, bu yüzden NULL bırakılıp aşağıda
     // created_at'ten (hesap ne zaman açıldıysa token da o an üretilmişti) dolduruluyor.
     { table: 'customers', column: 'token_rotated_at', ddl: 'ALTER TABLE customers ADD COLUMN token_rotated_at TEXT' },
+    // Kişi etiketleri — JSON dizi olarak saklanır (ör. '["VIP","İstanbul"]'), segmentasyon
+    // (etikete göre toplu seçim) için.
+    { table: 'contacts', column: 'tags', ddl: 'ALTER TABLE contacts ADD COLUMN tags TEXT' },
   ];
   for (const m of columnAdditions) {
     const existing = all(`PRAGMA table_info(${m.table})`).map(c => c.name);
@@ -322,6 +325,20 @@ function getContacts(customerId) { return all('SELECT * FROM contacts WHERE cust
 function getContactByPhone(customerId, phone) { return get('SELECT * FROM contacts WHERE customer_id=? AND phone=?', [customerId, phone]); }
 function deleteContact(customerId, id) { run('DELETE FROM contacts WHERE customer_id=? AND id=?', [customerId, id]); }
 function clearContacts(customerId) { run('DELETE FROM contacts WHERE customer_id=?', [customerId]); }
+
+function setContactTags(customerId, id, tags) {
+  run('UPDATE contacts SET tags=? WHERE customer_id=? AND id=?', [JSON.stringify(tags || []), customerId, id]);
+}
+
+// Segmentasyon filtresi için: bu müşterinin kişilerinde kullanılan tüm benzersiz etiketler.
+function getAllContactTags(customerId) {
+  const rows = all('SELECT tags FROM contacts WHERE customer_id=? AND tags IS NOT NULL', [customerId]);
+  const set = new Set();
+  for (const row of rows) {
+    try { (JSON.parse(row.tags) || []).forEach(t => set.add(t)); } catch (e) {}
+  }
+  return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
+}
 
 // ── SOHBET GEÇMİŞİ ──────────────────────────────────────────────
 function addMessage(customerId, contactPhone, direction, type, body, mediaPath, mediaMimetype, waMessageId, status) {
@@ -547,4 +564,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate };

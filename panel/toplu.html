@@ -133,6 +133,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
         <!-- Kişiler Listesi -->
         <div id="tab-contacts">
           <input type="text" id="contact-search" placeholder="🔍 İsim veya numara ara..." oninput="filterContacts()" style="margin-bottom:8px">
+          <div id="tag-filter-row" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
             <div style="font-size:12px;color:var(--muted)" id="contact-count">0 kişi</div>
             <div style="display:flex;gap:6px">
@@ -848,6 +849,40 @@ async function loadContacts() {
   contacts = (data.contacts || []).map(c => ({ ...c, selected: selectedPhones.has(c.phone) }));
   temps.forEach(t => { if (!contacts.find(c => c.phone === t.phone)) contacts.push({ ...t, selected: selectedPhones.has(t.phone) }); });
   renderContacts();
+  renderTagFilter();
+}
+
+async function renderTagFilter() {
+  const row = document.getElementById('tag-filter-row');
+  if (!row) return;
+  const data = await api('/api/contacts/tags');
+  const tags = data.tags || [];
+  if (!tags.length) { row.style.display = 'none'; row.innerHTML = ''; return; }
+  row.style.display = 'flex';
+  row.innerHTML = `<span style="font-size:11px;color:var(--muted);align-self:center">Etikete göre seç:</span>` +
+    tags.map(t => `<button type="button" onclick="selectByTag('${t.replace(/'/g, "\\'")}')" style="font-size:11px;padding:4px 10px;border-radius:12px;border:1px solid var(--accent2);background:rgba(0,212,255,.08);color:var(--accent2);cursor:pointer">${t}</button>`).join('');
+}
+
+function selectByTag(tag) {
+  const matches = contacts.filter(c => (c.tags || []).includes(tag));
+  matches.forEach(c => { c.selected = true; selectedPhones.add(c.phone); });
+  saveSelection();
+  renderContacts();
+  uiToast(`"${tag}" etiketli ${matches.length} kişi seçildi`, 'ok');
+}
+
+async function editContactTags(i) {
+  const c = contacts[i];
+  if (!c.id) { uiToast('Bu kişi Rehber\'de kayıtlı değil, önce ekleyin', 'err'); return; }
+  const current = (c.tags || []).join(', ');
+  const input = await uiPrompt(`"${c.name}" için etiketler (virgülle ayırın):`, current);
+  if (input === null) return;
+  const tags = input.split(',').map(t => t.trim()).filter(Boolean);
+  const data = await api(`/api/contacts/${c.id}/tags`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags }) });
+  if (!data.ok) { uiToast('Etiketler kaydedilemedi', 'err'); return; }
+  c.tags = data.tags;
+  renderContacts();
+  renderTagFilter();
 }
 
 function renderContacts() {
@@ -869,7 +904,9 @@ function renderContacts() {
       <div class="contact-info">
         <div class="contact-name">${c.name}</div>
         <div class="contact-phone">${c.phone}</div>
+        ${(c.tags || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${c.tags.map(t => `<span style="font-size:10px;padding:1px 7px;border-radius:8px;background:rgba(0,212,255,.1);color:var(--accent2)">${t}</span>`).join('')}</div>` : ''}
       </div>
+      <button class="contact-del" style="font-size:13px" onclick="editContactTags(${i})" title="Etiketleri düzenle">🏷️</button>
       <button class="contact-del" onclick="deleteContact(${i})">×</button>
     </div>`).join('');
   filterContacts();

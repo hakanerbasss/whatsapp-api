@@ -1255,7 +1255,27 @@ app.delete('/api/bulk/scheduled/:id', customerAuth, (req, res) => {
 // REHBER — Toplu Mesaj ve Sohbet ekranları AYNI kişi listesini paylaşır
 // ═══════════════════════════════════════════════════════════════
 app.get('/api/contacts', customerAuth, (req, res) => {
-  res.json({ ok: true, contacts: db.getContacts(req.customer.id) });
+  const contacts = db.getContacts(req.customer.id).map(c => {
+    let tags = [];
+    try { tags = JSON.parse(c.tags || '[]'); } catch (e) {}
+    return { ...c, tags };
+  });
+  res.json({ ok: true, contacts });
+});
+
+// Kişi etiketleri (segmentasyon) — tam bir kişi düzenleme ucu değil, sadece etiketler.
+app.get('/api/contacts/tags', customerAuth, (req, res) => {
+  res.json({ ok: true, tags: db.getAllContactTags(req.customer.id) });
+});
+
+app.put('/api/contacts/:id/tags', customerAuth, (req, res) => {
+  const existing = db.getContacts(req.customer.id).find(c => String(c.id) === String(req.params.id));
+  if (!existing) return res.status(404).json({ error: 'Kişi bulunamadı' });
+  const tags = Array.isArray(req.body.tags)
+    ? [...new Set(req.body.tags.map(t => t.toString().trim()).filter(Boolean))]
+    : [];
+  db.setContactTags(req.customer.id, req.params.id, tags);
+  res.json({ ok: true, tags });
 });
 
 // ── MESAJ ŞABLONLARI ──────────────────────────────────────────────
