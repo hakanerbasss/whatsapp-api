@@ -326,11 +326,25 @@ function show(id) {
 }
 
 // ── API HELPER ────────────────────────────────────────────────────
+// Önceden bir ağ hatası (bağlantı koptu, zaman aşımı) ya da beklenmeyen bir yanıt (JSON
+// olmayan bir hata sayfası vb.) burada fırlatılan bir exception'a dönüşüyordu — hiçbir
+// çağıran bunu yakalamadığı için kullanıcı hiçbir hata görmeden "tıkladım, hiçbir şey
+// olmadı" durumunda kalıyordu (ör. Yenilikler kaydı ekleme formu). Artık HER türlü hata
+// (ağ hatası dahil) {ok:false, error:"..."} biçiminde normal bir sonuç gibi dönüyor —
+// tüm çağıranlar zaten bu şekli bekliyor, tek noktadan düzeltildi.
 async function apiFetch(url, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...options.headers };
-  if (adminToken) headers['Authorization'] = 'Bearer ' + adminToken;
-  const r = await fetch(API + url, { ...options, headers });
-  return r.json();
+  try {
+    const headers = { 'Content-Type': 'application/json', ...options.headers };
+    if (adminToken) headers['Authorization'] = 'Bearer ' + adminToken;
+    const r = await fetch(API + url, { ...options, headers });
+    try {
+      return await r.json();
+    } catch (e) {
+      return { ok: false, error: `Sunucu beklenmeyen bir yanıt verdi (HTTP ${r.status})` };
+    }
+  } catch (e) {
+    return { ok: false, error: 'Bağlantı hatası: ' + e.message };
+  }
 }
 
 // ── SETUP ─────────────────────────────────────────────────────────

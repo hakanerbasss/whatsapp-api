@@ -564,12 +564,26 @@ function recordAutoReplySent(customerId, phone) {
 // (broadcast) özelliğinden farklıdır — tamamen uygulama içinde kalır, WhatsApp mesajı gitmez.
 // Her kayıt 3 dilde (tr/en/zh) tutulur; tr admin için zorunlu taban dil, en/zh opsiyoneldir
 // (boş bırakılırsa müşteri panelinde tr'ye düşer — bkz. musteri.html'deki çözümleme mantığı).
+// Bu tablo önceki sürümde (bu çoklu dil değişikliğinden önce) `title TEXT NOT NULL, body TEXT
+// NOT NULL` ile kurulmuş olabilir — zaten kurulu bir müşteride bu sütunlar hâlâ NOT NULL
+// kısıtlı duruyor (ALTER TABLE ADD COLUMN eski sütunun kısıtını kaldıramıyor, yalnızca yeni
+// sütun ekleyebiliyor). Yeni INSERT bu eski sütunlara hiç değer vermezse NOT NULL ihlali
+// oluşur ve kayıt sessizce başarısız olur. Bu yüzden varsa title/body'yi de (title_tr/body_tr
+// ile aynı içerikle) dolduruyoruz — taze kurulumlarda bu sütunlar hiç yok, orada dokunulmuyor.
+function changelogLegacyColumns() {
+  const cols = all(`PRAGMA table_info(changelog)`).map(c => c.name);
+  return { hasTitle: cols.includes('title'), hasBody: cols.includes('body') };
+}
+
 function createChangelogEntry(data) {
-  run(`INSERT INTO changelog (source, commit_sha, commit_url, title_tr, title_en, title_zh, body_tr, body_en, body_zh)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
-    [data.source || 'manual', data.commit_sha || null, data.commit_url || null,
-     data.title_tr || null, data.title_en || null, data.title_zh || null,
-     data.body_tr || null, data.body_en || null, data.body_zh || null]);
+  const { hasTitle, hasBody } = changelogLegacyColumns();
+  const cols = ['source', 'commit_sha', 'commit_url', 'title_tr', 'title_en', 'title_zh', 'body_tr', 'body_en', 'body_zh'];
+  const vals = [data.source || 'manual', data.commit_sha || null, data.commit_url || null,
+    data.title_tr || null, data.title_en || null, data.title_zh || null,
+    data.body_tr || null, data.body_en || null, data.body_zh || null];
+  if (hasTitle) { cols.push('title'); vals.push(data.title_tr || ''); }
+  if (hasBody) { cols.push('body'); vals.push(data.body_tr || ''); }
+  run(`INSERT INTO changelog (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`, vals);
   return get('SELECT * FROM changelog WHERE id = last_insert_rowid()');
 }
 function getChangelogEntries({ limit = 50, offset = 0 } = {}) {
