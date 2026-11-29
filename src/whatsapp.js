@@ -411,16 +411,32 @@ function isWithinBusinessHours(customer) {
 
 // Aynı kişiye art arda gelen mesajlarda otomatik yanıt spam'i olmasın diye kişi başına
 // 24 saatte en fazla 1 kez gönderilir (bkz. database.js'deki auto_reply_log).
+//
+// NOT: Bu fonksiyonun tamamı try/catch içine alınmış olmalı — çağıran taraf (messages.upsert
+// handler'ı) sonucu yalnızca `.catch(() => {})` ile sessizce yutuyor. Eskiden yalnızca
+// sendChatMessage adımı try/catch içindeydi; db.getAutoReplyLastSent gibi ÖNCEKİ bir adımda
+// çıkan bir hata (ör. tablo/sütun sorunu) hiçbir log bırakmadan tamamen sessiz kalıyordu.
 async function maybeSendAutoReply(customerId, customer, phone) {
-  if (!customer?.auto_reply_enabled || !customer.auto_reply_text) return;
-  if (customer.auto_reply_mode === 'off_hours' && isWithinBusinessHours(customer)) return;
-  const lastSent = db.getAutoReplyLastSent(customerId, phone);
-  if (lastSent && (Date.now() - new Date(lastSent + 'Z').getTime()) < 24 * 60 * 60 * 1000) return;
   try {
+    if (!customer?.auto_reply_enabled || !customer.auto_reply_text) {
+      console.log(`[otomatik-yanıt] müşteri ${customerId}: pas geçildi — açık mı: ${!!customer?.auto_reply_enabled}, metin var mı: ${!!customer?.auto_reply_text}`);
+      return;
+    }
+    if (customer.auto_reply_mode === 'off_hours' && isWithinBusinessHours(customer)) {
+      console.log(`[otomatik-yanıt] müşteri ${customerId}: mesai saatleri içinde (off_hours modu), pas geçildi`);
+      return;
+    }
+    const lastSent = db.getAutoReplyLastSent(customerId, phone);
+    if (lastSent && (Date.now() - new Date(lastSent + 'Z').getTime()) < 24 * 60 * 60 * 1000) {
+      console.log(`[otomatik-yanıt] müşteri ${customerId}: ${phone} numarasına 24 saat içinde zaten gönderilmiş (${lastSent}), pas geçildi`);
+      return;
+    }
+    console.log(`[otomatik-yanıt] müşteri ${customerId}: ${phone} numarasına gönderiliyor...`);
     await sendChatMessage(customerId, phone, { type: 'text', text: customer.auto_reply_text });
     db.recordAutoReplySent(customerId, phone);
+    console.log(`[otomatik-yanıt] müşteri ${customerId}: ${phone} numarasına başarıyla gönderildi`);
   } catch (e) {
-    console.error(`⚠️  Otomatik yanıt gönderilemedi (müşteri ${customerId}):`, e.message);
+    console.error(`⚠️  Otomatik yanıt gönderilemedi (müşteri ${customerId}):`, e);
   }
 }
 
