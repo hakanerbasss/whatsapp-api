@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WhatsApp API Panel</title>
+<title data-i18n="a.doc_title">WhatsApp API Panel</title>
 <link rel="manifest" href="/manifest-admin.json">
 <meta name="theme-color" content="#25D366">
 <meta name="mobile-web-app-capable" content="yes">
@@ -99,6 +99,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
 .alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;}
 .alert-green{background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);color:var(--accent);}
 .alert-red{background:rgba(255,68,68,.1);border:1px solid rgba(255,68,68,.3);color:var(--red);}
+/* Lang select */
+.lang-select-sidebar{width:100%;margin-top:8px;font-size:12px;padding:7px 10px;}
 /* Responsive */
 @media(max-width:600px){
   .sidebar{display:none;position:fixed;inset:0;z-index:200;width:220px;}
@@ -118,19 +120,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
 </head>
 <body>
 <script src="/ui.js"></script>
+<script src="/i18n.js"></script>
 
 <!-- Setup Sayfası -->
 <div id="setup-page" style="display:none">
   <div class="auth-wrap">
     <div class="auth-box">
       <div class="auth-logo">🔧</div>
-      <div class="auth-title">İlk Kurulum</div>
-      <div class="auth-sub">Admin hesabı oluşturun</div>
+      <div class="auth-title" data-i18n="a.setup.title">First-Time Setup</div>
+      <div class="auth-sub" data-i18n="a.setup.sub">Create an admin account</div>
       <div id="setup-alert"></div>
-      <div class="field"><label>Kullanıcı Adı</label><input id="setup-user" placeholder="admin"></div>
-      <div class="field"><label>Şifre</label><input id="setup-pass" type="password" placeholder="••••••••"></div>
-      <div class="field"><label>Şifre Tekrar</label><input id="setup-pass2" type="password" placeholder="••••••••"></div>
-      <button class="btn btn-primary btn-full" onclick="doSetup()">Hesabı Oluştur</button>
+      <div class="field"><label data-i18n="a.setup.username">Username</label><input id="setup-user" placeholder="admin"></div>
+      <div class="field"><label data-i18n="a.setup.password">Password</label><input id="setup-pass" type="password" placeholder="••••••••"></div>
+      <div class="field"><label data-i18n="a.setup.password2">Confirm Password</label><input id="setup-pass2" type="password" placeholder="••••••••"></div>
+      <button class="btn btn-primary btn-full" onclick="doSetup()" data-i18n="a.setup.btn">Create Account</button>
     </div>
   </div>
 </div>
@@ -141,11 +144,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
     <div class="auth-box">
       <div class="auth-logo"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></div>
       <div class="auth-title">WhatsApp API</div>
-      <div class="auth-sub">Admin Paneline Giriş</div>
+      <div class="auth-sub" data-i18n="a.login.sub">Admin Panel Login</div>
       <div id="login-alert"></div>
-      <div class="field"><label>Kullanıcı Adı</label><input id="login-user" placeholder="admin"></div>
-      <div class="field"><label>Şifre</label><input id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
-      <button class="btn btn-primary btn-full" onclick="doLogin()">Giriş Yap</button>
+      <div class="field"><label data-i18n="a.login.username">Username</label><input id="login-user" placeholder="admin"></div>
+      <div class="field"><label data-i18n="a.login.password">Password</label><input id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()" data-i18n="a.login.btn">Log In</button>
     </div>
   </div>
 </div>
@@ -157,20 +160,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
     <div class="sidebar">
       <div class="sidebar-logo">WA<span>.</span>API</div>
       <nav style="flex:1;padding-top:8px">
-        <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> Dashboard</div>
-        <div class="nav-item" onclick="showPage('customers')" id="nav-customers"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Müşteriler</div>
-        <div class="nav-item" onclick="showPage('docs')" id="nav-docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg> API Döküman</div>
-        <div class="nav-item" onclick="showPage('settings')" id="nav-settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Ayarlar</div>
-        <div class="nav-item" onclick="showPage('blacklist')" id="nav-blacklist"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg> Kara Liste</div>
-        <div class="nav-item" onclick="showPage('broadcast')" id="nav-broadcast"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> Duyuru</div>
-        <div class="nav-item" onclick="showPage('links')" id="nav-links"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> Sayfalar</div>
-        <div class="nav-item" onclick="showPage('audit')" id="nav-audit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> İşlem Kaydı</div>
-        <div class="nav-item" onclick="showPage('backups')" id="nav-backups"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg> Yedekler</div>
-        <div class="nav-item" onclick="showPage('changelog')" id="nav-changelog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg> Yenilikler</div>
+        <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg> <span data-i18n="a.nav.dashboard">Dashboard</span></div>
+        <div class="nav-item" onclick="showPage('customers')" id="nav-customers"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> <span data-i18n="a.nav.customers">Customers</span></div>
+        <div class="nav-item" onclick="showPage('docs')" id="nav-docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg> <span data-i18n="a.nav.docs">API Docs</span></div>
+        <div class="nav-item" onclick="showPage('settings')" id="nav-settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> <span data-i18n="a.nav.settings">Settings</span></div>
+        <div class="nav-item" onclick="showPage('blacklist')" id="nav-blacklist"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg> <span data-i18n="a.nav.blacklist">Blacklist</span></div>
+        <div class="nav-item" onclick="showPage('broadcast')" id="nav-broadcast"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> <span data-i18n="a.nav.broadcast">Announcement</span></div>
+        <div class="nav-item" onclick="showPage('links')" id="nav-links"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg> <span data-i18n="a.nav.links">Pages</span></div>
+        <div class="nav-item" onclick="showPage('audit')" id="nav-audit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> <span data-i18n="a.nav.audit">Audit Log</span></div>
+        <div class="nav-item" onclick="showPage('backups')" id="nav-backups"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg> <span data-i18n="a.nav.backups">Backups</span></div>
+        <div class="nav-item" onclick="showPage('changelog')" id="nav-changelog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg> <span data-i18n="a.nav.changelog">What's New</span></div>
       </nav>
       <div style="padding:16px;border-top:1px solid var(--border)">
-        <button class="btn btn-ghost" style="width:100%;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="logout()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> Çıkış</button>
-        <div style="text-align:center;margin-top:8px"><a href="/sartlar" target="_blank" style="font-size:11px;color:var(--muted)">Kullanım Şartları</a></div>
+        <select class="lang-select-sidebar" id="lang-select" onchange="i18nSetLang(this.value)">
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+          <option value="zh">中文</option>
+        </select>
+        <button class="btn btn-ghost" style="width:100%;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px" onclick="logout()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> <span data-i18n="a.logout_btn">Log Out</span></button>
+        <div style="text-align:center;margin-top:8px"><a href="/sartlar" target="_blank" style="font-size:11px;color:var(--muted)" data-i18n="a.terms_link">Terms of Use</a></div>
       </div>
     </div>
     <div class="main">
@@ -180,8 +188,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
           <div class="topbar-title" id="page-title">Dashboard</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
-          <button class="theme-btn" id="pwa-install-btn" title="Uygulamayı İndir" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
-          <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Tema Değiştir"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+          <button class="theme-btn" id="pwa-install-btn" data-i18n-title="a.install_app_title" title="Install App" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
+          <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" data-i18n-title="a.theme_title" title="Change Theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
           <div id="topbar-actions"></div>
         </div>
       </div>
@@ -196,7 +204,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
     <div class="cp-header">
       <div class="cp-logo"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></div>
       <div style="font-size:20px;font-weight:800">WhatsApp API</div>
-      <div style="color:var(--muted);font-size:13px;margin-top:4px">Müşteri Paneli</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px" data-i18n="a.cp.title">Customer Panel</div>
     </div>
     <div id="cp-content"></div>
   </div>
@@ -244,8 +252,8 @@ const ICON_PLAY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" s
 
 function copyPageLink(btn, url) {
   navigator.clipboard?.writeText(url);
-  btn.innerHTML = ICON_CHECK + ' Kopyalandı';
-  setTimeout(() => { btn.innerHTML = ICON_CLIPBOARD + ' Kopyala'; }, 1500);
+  btn.innerHTML = ICON_CHECK + ' ' + t('a.copied');
+  setTimeout(() => { btn.innerHTML = ICON_CLIPBOARD + ' ' + t('a.copy'); }, 1500);
 }
 
 function toggleTheme() {
@@ -256,13 +264,25 @@ function toggleTheme() {
 }
 
 function copyCode(el) {
-  const text = el.innerText.replace('📋 Kopyala','').replace('📋','').trim();
+  const text = el.innerText.replace(t('a.docs.copy_hint'),'').replace('📋','').trim();
   copyToClipboard(text);
   el.style.borderColor = 'var(--accent)';
   setTimeout(() => el.style.borderColor = '', 1500);
 }
 
+let currentPage = 'dashboard';
+document.addEventListener('i18n:changed', () => {
+  const sel = document.getElementById('lang-select');
+  if (sel) sel.value = i18nGetLang();
+  // Sayfa içeriği JS ile üretildiğinden (statik DOM değil), dil değişince mevcut sayfa yeniden çizilir.
+  if (document.getElementById('admin-panel').style.display !== 'none') showPage(currentPage, true);
+});
+
 window.addEventListener('DOMContentLoaded', async () => {
+  // Admin panelinin dili — müşteriye özgü değil, sadece bu tarayıcıda saklanır (ayrı bir
+  // localStorage anahtarı kullanır ki /musteri sayfasının dil tercihiyle karışmasın).
+  i18nInit({ storageKey: 'wa_admin_lang' });
+
   // Tema yükle
   const savedTheme = localStorage.getItem('theme') || 'dark';
   document.documentElement.setAttribute('data-theme', savedTheme);
@@ -318,8 +338,8 @@ async function doSetup() {
   const u = document.getElementById('setup-user').value.trim();
   const p = document.getElementById('setup-pass').value;
   const p2 = document.getElementById('setup-pass2').value;
-  if (!u || !p) { uiToast('Tüm alanları doldurun', 'err'); return; }
-  if (p !== p2) { uiToast('Şifreler eşleşmiyor', 'err'); return; }
+  if (!u || !p) { uiToast(t('a.setup.fill_all'), 'err'); return; }
+  if (p !== p2) { uiToast(t('a.setup.pass_mismatch'), 'err'); return; }
   const r = await apiFetch('/api/setup', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
   if (r.ok) { show('login-page'); }
   else document.getElementById('setup-alert').innerHTML = `<div class="alert alert-red">${r.error}</div>`;
@@ -348,6 +368,8 @@ function logout() {
 // ── ADMIN PANEL ────────────────────────────────────────────────────
 function showAdminPanel() {
   show('admin-panel');
+  const sel = document.getElementById('lang-select');
+  if (sel) sel.value = i18nGetLang();
   showPage('dashboard');
 }
 
@@ -360,8 +382,9 @@ function closeSidebar() {
   document.getElementById('sidebar-overlay')?.classList.remove('show');
 }
 
-function showPage(page) {
-  closeSidebar();
+function showPage(page, skipNav) {
+  currentPage = page;
+  if (!skipNav) closeSidebar();
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('nav-' + page)?.classList.add('active');
   if (page === 'dashboard') renderDashboard();
@@ -378,16 +401,16 @@ function showPage(page) {
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
 async function renderDashboard() {
-  document.getElementById('page-title').textContent = 'Dashboard';
+  document.getElementById('page-title').textContent = t('a.dash.title');
   document.getElementById('topbar-actions').innerHTML = '';
   const stats = await apiFetch('/api/admin/stats');
   document.getElementById('page-content').innerHTML = `
     <div class="stats">
-      <div class="stat"><div class="stat-num">${stats.total_customers||0}</div><div class="stat-label">Toplam Müşteri</div></div>
-      <div class="stat"><div class="stat-num" style="color:var(--accent)">${stats.active_customers||0}</div><div class="stat-label">Aktif Müşteri</div></div>
-      <div class="stat"><div class="stat-num" style="color:var(--accent2)">${stats.connected_wa||0}</div><div class="stat-label">Bağlı WhatsApp</div></div>
-      <div class="stat"><div class="stat-num" style="color:var(--yellow)">${stats.today_messages||0}</div><div class="stat-label">Bugünkü Mesaj</div></div>
-      <div class="stat"><div class="stat-num">${stats.total_messages||0}</div><div class="stat-label">Toplam Mesaj</div></div>
+      <div class="stat"><div class="stat-num">${stats.total_customers||0}</div><div class="stat-label">${t('a.dash.total_customers')}</div></div>
+      <div class="stat"><div class="stat-num" style="color:var(--accent)">${stats.active_customers||0}</div><div class="stat-label">${t('a.dash.active_customers')}</div></div>
+      <div class="stat"><div class="stat-num" style="color:var(--accent2)">${stats.connected_wa||0}</div><div class="stat-label">${t('a.dash.connected_wa')}</div></div>
+      <div class="stat"><div class="stat-num" style="color:var(--yellow)">${stats.today_messages||0}</div><div class="stat-label">${t('a.dash.today_messages')}</div></div>
+      <div class="stat"><div class="stat-num">${stats.total_messages||0}</div><div class="stat-label">${t('a.dash.total_messages')}</div></div>
     </div>`;
 }
 
@@ -398,12 +421,12 @@ function tokenAgeBadge(rotatedAt) {
   if (!rotatedAt) return '';
   const days = Math.floor((Date.now() - new Date(rotatedAt + 'Z').getTime()) / 86400000);
   if (days < 90) return '';
-  return `<span style="font-size:11px;color:var(--yellow)" title="Token ${days} gündür yenilenmedi">· ⚠️ ${days}g token</span>`;
+  return `<span style="font-size:11px;color:var(--yellow)" title="${t('a.customers.token_age_title', { days })}">· ${t('a.customers.token_age_badge', { days })}</span>`;
 }
 
 async function renderCustomers() {
-  document.getElementById('page-title').textContent = 'Müşteriler';
-  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary" onclick="openAddCustomer()">+ Müşteri Ekle</button>`;
+  document.getElementById('page-title').textContent = t('a.customers.title');
+  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary" onclick="openAddCustomer()">${t('a.customers.add_btn')}</button>`;
 
   const customers = await apiFetch('/api/admin/customers');
   const rows = customers.map(c => `
@@ -413,26 +436,26 @@ async function renderCustomers() {
           <div style="font-weight:700;font-size:15px">${c.name}</div>
           <div style="font-size:12px;color:var(--muted)">${c.email||''}</div>
         </div>
-        <span class="badge ${c.status==='active'?'badge-green':'badge-red'}">${c.status==='active'?'Aktif':'Askıda'}</span>
+        <span class="badge ${c.status==='active'?'badge-green':'badge-red'}">${c.status==='active'?t('a.customers.active'):t('a.customers.suspended')}</span>
       </div>
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px;font-family:monospace;font-size:11px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:6px" onclick="copyToken('${c.token}')" title="Kopyala">
-        ${ICON_KEY} ${c.token.substring(0,24)}... <span style="color:var(--accent2)">(kopyala)</span>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px;font-family:monospace;font-size:11px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:6px" onclick="copyToken('${c.token}')" title="${t('a.copy')}">
+        ${ICON_KEY} ${c.token.substring(0,24)}... <span style="color:var(--accent2)">${t('a.customers.copy_hint')}</span>
       </div>
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
         <span class="badge ${c.wa_status==='connected'?'badge-green':c.wa_status==='qr_ready'?'badge-yellow':'badge-gray'}" style="display:inline-flex;align-items:center;gap:5px">
-          ${c.wa_status==='connected'?DOT_ICON+' Bağlı':c.wa_status==='qr_ready'?ICON_REFRESH+' QR':DOT_ICON+' Bağlı Değil'}
+          ${c.wa_status==='connected'?DOT_ICON+' '+t('a.customers.connected'):c.wa_status==='qr_ready'?ICON_REFRESH+' '+t('a.customers.qr'):DOT_ICON+' '+t('a.customers.not_connected')}
         </span>
         ${c.wa_number?`<span style="font-size:11px;color:var(--muted)">${c.wa_number}</span>`:''}
         <span class="badge badge-blue">${c.plan}</span>
-        ${c.plan === 'demo' ? `<span class="badge" style="background:rgba(255,215,0,.1);color:#ffd700;border-color:rgba(255,215,0,.3);display:inline-flex;align-items:center;gap:5px">${ICON_GIFT} Demo</span>` : ''}
-        <span style="font-size:11px;color:var(--muted)">${c.plan === 'demo' ? c.daily_limit+' mesaj (toplam)' : c.daily_limit+'/gün'} · ${c.plan === 'demo' ? (c.total_messages||0)+' kullanıldı' : (c.today_messages||0)+' bugün'}</span>
-        ${c.expires_at ? `<span style="font-size:11px;color:${new Date(c.expires_at)<new Date()?'var(--red)':'var(--muted)'}">· ${new Date(c.expires_at)<new Date()?'Süresi doldu':Math.ceil((new Date(c.expires_at)-new Date())/(1000*60*60*24))+' gün kaldı'}</span>` : ''}
+        ${c.plan === 'demo' ? `<span class="badge" style="background:rgba(255,215,0,.1);color:#ffd700;border-color:rgba(255,215,0,.3);display:inline-flex;align-items:center;gap:5px">${ICON_GIFT} ${t('a.customers.demo_badge')}</span>` : ''}
+        <span style="font-size:11px;color:var(--muted)">${c.plan === 'demo' ? t('a.customers.total_msgs', { limit: c.daily_limit }) : t('a.customers.per_day', { limit: c.daily_limit })} · ${c.plan === 'demo' ? t('a.customers.used_total', { n: c.total_messages||0 }) : t('a.customers.today', { n: c.today_messages||0 })}</span>
+        ${c.expires_at ? `<span style="font-size:11px;color:${new Date(c.expires_at)<new Date()?'var(--red)':'var(--muted)'}">· ${new Date(c.expires_at)<new Date()?t('a.customers.expired'):t('a.customers.days_left', { n: Math.ceil((new Date(c.expires_at)-new Date())/(1000*60*60*24)) })}</span>` : ''}
         ${tokenAgeBadge(c.token_rotated_at)}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-blue" style="flex:1;padding:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="openConnect(${c.id},'${c.name}')">${ICON_SMARTPHONE} WhatsApp Bağla</button>
-        ${c.phone ? `<button class="btn btn-ghost" style="padding:8px 10px" onclick="openMessageModal(${c.id},'${c.name}')" title="Mesaj Gönder">${ICON_CHAT}</button>` : ''}
-        ${c.wa_status === 'connected' ? `<button class="btn btn-ghost" style="padding:8px 10px" onclick="repairLid(${c.id},'${c.name}')" title="Geçmiş sohbet verilerini onar (LID hatası)">${ICON_REFRESH}</button>` : ''}
+        <button class="btn btn-blue" style="flex:1;padding:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="openConnect(${c.id},'${c.name}')">${ICON_SMARTPHONE} ${t('a.customers.connect_btn')}</button>
+        ${c.phone ? `<button class="btn btn-ghost" style="padding:8px 10px" onclick="openMessageModal(${c.id},'${c.name}')" title="${t('a.customers.message_title')}">${ICON_CHAT}</button>` : ''}
+        ${c.wa_status === 'connected' ? `<button class="btn btn-ghost" style="padding:8px 10px" onclick="repairLid(${c.id},'${c.name}')" title="${t('a.customers.repair_lid_title')}">${ICON_REFRESH}</button>` : ''}
         <button class="btn btn-ghost" style="padding:8px 10px" onclick="openEdit(${c.id})">${ICON_EDIT}</button>
         <button class="btn btn-ghost" style="padding:8px 10px" onclick="toggleCustomer(${c.id})">${c.status==='active'?ICON_PAUSE:ICON_PLAY}</button>
         <button class="btn btn-danger" style="padding:8px 10px" onclick="deleteCustomer(${c.id},'${c.name}')">${ICON_TRASH}</button>
@@ -441,7 +464,7 @@ async function renderCustomers() {
 
   document.getElementById('page-content').innerHTML = `
     <div id="customer-list">
-      ${rows || '<div style="text-align:center;color:var(--muted);padding:40px">Müşteri yok</div>'}
+      ${rows || `<div style="text-align:center;color:var(--muted);padding:40px">${t('a.customers.empty')}</div>`}
     </div>`;
 }
 
@@ -454,7 +477,7 @@ function copyToClipboard(text) {
 }
 
 function copyAndToast(text) {
-  copyToClipboard(text).then(() => uiToast('Kopyalandı!', 'ok'));
+  copyToClipboard(text).then(() => uiToast(t('a.copied'), 'ok'));
 }
 
 function fallbackCopy(text) {
@@ -483,30 +506,30 @@ async function openAddCustomer() {
   ];
 
   const planOptions = pkgs.map(p =>
-    `<option value="${p.id}" data-limit="${p.limit}">${p.name} — ${p.price} (${p.limit >= 9999 ? 'Sınırsız' : p.limit+'/gün'})</option>`
+    `<option value="${p.id}" data-limit="${p.limit}">${p.name} — ${p.price} (${p.limit >= 9999 ? t('a.addcust.unlimited') : t('a.addcust.per_day', { limit: p.limit })})</option>`
   ).join('');
 
-  openModal('Müşteri Ekle', `
-    <div class="field"><label>Ad Soyad *</label><input id="m-name" placeholder="Ahmet Yılmaz"></div>
+  openModal(t('a.addcust.title'), `
+    <div class="field"><label>${t('a.addcust.name_label')}</label><input id="m-name" placeholder="${t('a.addcust.name_ph')}"></div>
     <div class="row2">
-      <div class="field"><label>E-posta</label><input id="m-email" type="email" placeholder="ahmet@mail.com"></div>
-      <div class="field"><label>Telefon</label><input id="m-phone" placeholder="+905551234567"></div>
+      <div class="field"><label>${t('a.addcust.email_label')}</label><input id="m-email" type="email" placeholder="${t('a.addcust.email_ph')}"></div>
+      <div class="field"><label>${t('a.addcust.phone_label')}</label><input id="m-phone" placeholder="+905551234567"></div>
     </div>
     <div class="row2">
-      <div class="field"><label>Plan</label>
+      <div class="field"><label>${t('a.addcust.plan_label')}</label>
         <select id="m-plan" onchange="onAddPlanChange()">
-          <option value="demo" data-limit="50">Demo (50 mesaj toplam)</option>
+          <option value="demo" data-limit="50">${t('a.addcust.demo_opt')}</option>
           ${planOptions}
         </select>
       </div>
-      <div class="field"><label>Günlük Limit</label><input id="m-limit" type="number" value="50"></div>
+      <div class="field"><label>${t('a.addcust.limit_label')}</label><input id="m-limit" type="number" value="50"></div>
     </div>
     <div class="row2">
-      <div class="field"><label>Bitiş Tarihi</label><input id="m-expires" type="date"></div>
+      <div class="field"><label>${t('a.addcust.expires_label')}</label><input id="m-expires" type="date"></div>
       <div></div>
     </div>
-    <div class="field"><label>Not</label><textarea id="m-notes" rows="2" placeholder="İsteğe bağlı..."></textarea></div>
-    <button class="btn btn-primary btn-full" onclick="addCustomer()">Ekle</button>
+    <div class="field"><label>${t('a.addcust.notes_label')}</label><textarea id="m-notes" rows="2" placeholder="${t('a.addcust.notes_ph')}"></textarea></div>
+    <button class="btn btn-primary btn-full" onclick="addCustomer()">${t('a.addcust.submit_btn')}</button>
   `);
 }
 
@@ -527,18 +550,18 @@ async function addCustomer() {
     expires_at: document.getElementById('m-expires').value || null,
     notes: document.getElementById('m-notes').value.trim()
   };
-  if (!data.name) { uiToast('Ad gerekli', 'err'); return; }
+  if (!data.name) { uiToast(t('a.addcust.name_required'), 'err'); return; }
   const r = await apiFetch('/api/admin/customers', { method: 'POST', body: JSON.stringify(data) });
   if (r.ok) {
     renderCustomers();
-    openModal('✅ Müşteri eklendi', `
+    openModal(t('a.addcust.added_title'), `
       <div class="card">
-        <div class="card-title">API Token</div>
+        <div class="card-title">${t('a.addcust.api_token_title')}</div>
         <div class="token-box" onclick="copyAndToast('${r.customer.token}')">${r.customer.token}</div>
       </div>
-      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="closeModal()">Kapat</button>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="closeModal()">${t('a.close_btn')}</button>
     `);
-  } else uiToast('Hata: ' + r.error, 'err');
+  } else uiToast(t('a.error_label', { msg: r.error }), 'err');
 }
 
 async function toggleCustomer(id) {
@@ -547,39 +570,39 @@ async function toggleCustomer(id) {
 }
 
 async function deleteCustomer(id, name) {
-  if (!await uiConfirm(`"${name}" silinsin mi?`, { danger: true, confirmLabel: 'Sil' })) return;
+  if (!await uiConfirm(t('a.customers.delete_confirm', { name }), { danger: true, confirmLabel: t('a.customers.delete_btn') })) return;
   await apiFetch(`/api/admin/customers/${id}`, { method: 'DELETE' });
   renderCustomers();
 }
 
 async function repairLid(id, name) {
-  const ok = await uiConfirm(`"${name}" için geçmiş sohbet verileri taranacak ve LID hatası nedeniyle yanlış kaydedilmiş konuşmalar varsa gerçek numaraya birleştirilecek. Devam edilsin mi?`, { confirmLabel: 'Tara ve Onar' });
+  const ok = await uiConfirm(t('a.customers.repair_confirm', { name }), { confirmLabel: t('a.customers.repair_btn') });
   if (!ok) return;
   const r = await apiFetch(`/api/admin/customers/${id}/repair-lid`, { method: 'POST' });
-  if (r.error) { uiToast('Hata: ' + r.error, 'err'); return; }
-  if (!r.fixes.length) { uiToast('Onarılacak bir şey bulunamadı — veriler zaten doğru.', 'ok'); return; }
+  if (r.error) { uiToast(t('a.error_label', { msg: r.error }), 'err'); return; }
+  if (!r.fixes.length) { uiToast(t('a.customers.repair_none'), 'ok'); return; }
   const total = r.fixes.reduce((s, f) => s + f.messages_moved, 0);
-  uiToast(`${r.fixes.length} konuşma birleştirildi (${total} mesaj taşındı).`, 'ok');
+  uiToast(t('a.customers.repair_done', { count: r.fixes.length, total }), 'ok');
 }
 
 async function openEdit(id) {
   const customers = await apiFetch('/api/admin/customers');
   const c = customers.find(x => x.id === id);
   if (!c) return;
-  openModal('Müşteri Düzenle', `
-    <div class="field"><label>Ad Soyad</label><input id="e-name" value="${c.name}"></div>
+  openModal(t('a.editcust.title'), `
+    <div class="field"><label>${t('a.editcust.name_label')}</label><input id="e-name" value="${c.name}"></div>
     <div class="row2">
-      <div class="field"><label>E-posta</label><input id="e-email" value="${c.email||''}"></div>
-      <div class="field"><label>Telefon</label><input id="e-phone" value="${c.phone||''}"></div>
+      <div class="field"><label>${t('a.addcust.email_label')}</label><input id="e-email" value="${c.email||''}"></div>
+      <div class="field"><label>${t('a.addcust.phone_label')}</label><input id="e-phone" value="${c.phone||''}"></div>
     </div>
     <div class="row2">
-      <div class="field"><label>Günlük Limit</label><input id="e-limit" type="number" value="${c.daily_limit}"></div>
-      <div class="field"><label>Bitiş Tarihi</label><input id="e-expires" type="date" value="${c.expires_at?c.expires_at.split('T')[0]:''}"></div>
+      <div class="field"><label>${t('a.addcust.limit_label')}</label><input id="e-limit" type="number" value="${c.daily_limit}"></div>
+      <div class="field"><label>${t('a.addcust.expires_label')}</label><input id="e-expires" type="date" value="${c.expires_at?c.expires_at.split('T')[0]:''}"></div>
     </div>
-    <div class="field"><label>Not</label><textarea id="e-notes" rows="2">${c.notes||''}</textarea></div>
+    <div class="field"><label>${t('a.addcust.notes_label')}</label><textarea id="e-notes" rows="2">${c.notes||''}</textarea></div>
     <div style="display:flex;gap:8px">
-      <button class="btn btn-primary" style="flex:1" onclick="saveEdit(${id})">Kaydet</button>
-      <button class="btn btn-blue" style="display:inline-flex;align-items:center;gap:6px" onclick="resetToken(${id})">${ICON_KEY} Token Yenile</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveEdit(${id})">${t('a.save_btn')}</button>
+      <button class="btn btn-blue" style="display:inline-flex;align-items:center;gap:6px" onclick="resetToken(${id})">${ICON_KEY} ${t('a.editcust.renew_token_btn')}</button>
     </div>
   `);
 }
@@ -599,35 +622,35 @@ async function saveEdit(id) {
 }
 
 async function resetToken(id) {
-  if (!await uiConfirm('Token yenilensin mi? Müşterinin mevcut tokeni geçersiz olur.', { danger: true, confirmLabel: 'Yenile' })) return;
+  if (!await uiConfirm(t('a.editcust.reset_token_confirm'), { danger: true, confirmLabel: t('a.editcust.renew_btn') })) return;
   const r = await apiFetch(`/api/admin/customers/${id}/reset-token`, { method: 'POST' });
   renderCustomers();
   if (r.ok) {
-    openModal('🔑 Yeni Token', `
+    openModal(t('a.editcust.new_token_title'), `
       <div class="card">
-        <div class="card-title">API Token</div>
+        <div class="card-title">${t('a.addcust.api_token_title')}</div>
         <div class="token-box" onclick="copyAndToast('${r.token}')">${r.token}</div>
       </div>
-      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="closeModal()">Kapat</button>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="closeModal()">${t('a.close_btn')}</button>
     `);
     return;
   }
-  uiToast('Hata: ' + (r.error || 'bilinmeyen hata'), 'err');
+  uiToast(t('a.error_label', { msg: r.error || t('a.unknown_error') }), 'err');
   closeModal();
 }
 
 // ── WHATSAPP BAĞLANTI ─────────────────────────────────────────────
 function openConnect(id, name) {
   currentCustomerId = id;
-  openModal(`${name} — WhatsApp Bağlantı`, `
-    <div id="conn-status-box" class="conn-status disconnected" style="display:flex;align-items:center;gap:6px">${DOT_ICON} Bağlı Değil</div>
+  openModal(t('a.connect.title', { name }), `
+    <div id="conn-status-box" class="conn-status disconnected" style="display:flex;align-items:center;gap:6px">${DOT_ICON} ${t('a.connect.disconnected')}</div>
     <div class="qr-method-btns">
-      <button class="btn btn-ghost" id="btn-qr" onclick="startConnect('qr')" style="display:inline-flex;align-items:center;gap:6px">${ICON_CAMERA} QR Kod</button>
-      <button class="btn btn-ghost" id="btn-pairing" onclick="startConnectPairing()" style="display:inline-flex;align-items:center;gap:6px">${ICON_HASH} Telefon Kodu</button>
-      <button class="btn btn-danger" onclick="disconnectWA()" style="display:inline-flex;align-items:center;gap:6px">${ICON_UNPLUG} Bağlantı Kes</button>
+      <button class="btn btn-ghost" id="btn-qr" onclick="startConnect('qr')" style="display:inline-flex;align-items:center;gap:6px">${ICON_CAMERA} ${t('a.connect.qr_btn')}</button>
+      <button class="btn btn-ghost" id="btn-pairing" onclick="startConnectPairing()" style="display:inline-flex;align-items:center;gap:6px">${ICON_HASH} ${t('a.connect.pairing_btn')}</button>
+      <button class="btn btn-danger" onclick="disconnectWA()" style="display:inline-flex;align-items:center;gap:6px">${ICON_UNPLUG} ${t('a.connect.disconnect_btn')}</button>
     </div>
     <div id="conn-content" class="qr-wrap">
-      <div style="color:var(--muted);font-size:13px">Bağlantı yöntemi seçin</div>
+      <div style="color:var(--muted);font-size:13px">${t('a.connect.choose_method')}</div>
     </div>
   `);
   startSSE(id);
@@ -643,18 +666,18 @@ function startSSE(id) {
     if (data.type === 'qr') {
       document.getElementById('conn-content').innerHTML = `
         <img src="${data.qr_base64}" style="max-width:220px;border-radius:12px">
-        <div style="font-size:12px;color:var(--muted);margin-top:8px">WhatsApp → Bağlı Cihazlar → QR Okut</div>`;
+        <div style="font-size:12px;color:var(--muted);margin-top:8px">${t('a.connect.qr_hint')}</div>`;
     } else if (data.type === 'pairing') {
       if (data.error) {
         document.getElementById('conn-content').innerHTML = `
-          <div style="color:#ff4444;font-size:13px;padding:10px">❌ Hata: ${data.error}</div>`;
+          <div style="color:#ff4444;font-size:13px;padding:10px">${t('a.connect.error_prefix', { msg: data.error })}</div>`;
       } else {
         document.getElementById('conn-content').innerHTML = `
           <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:var(--accent);padding:20px;cursor:pointer;user-select:all"
-               onclick="navigator.clipboard?.writeText('${data.code}');this.innerHTML='✅ Kopyalandı!';setTimeout(()=>this.innerHTML='${data.code}',2000)"
-               title="Kopyalamak için tıkla">${data.code}</div>
-          <div style="font-size:11px;color:var(--accent2);margin-bottom:4px">👆 Koda tıklayarak kopyala</div>
-          <div style="font-size:12px;color:var(--muted)">WhatsApp → Bağlı Cihazlar → Telefon Numarasıyla Bağla</div>`;
+               onclick="navigator.clipboard?.writeText('${data.code}');this.innerHTML='${t('a.connect.copied')}';setTimeout(()=>this.innerHTML='${data.code}',2000)"
+               title="${t('a.connect.copy_hint_title')}">${data.code}</div>
+          <div style="font-size:11px;color:var(--accent2);margin-bottom:4px">${t('a.connect.pairing_hint')}</div>
+          <div style="font-size:12px;color:var(--muted)">${t('a.connect.pairing_hint2')}</div>`;
       }
     } else if (data.type === 'status') {
       updateConnUI(data);
@@ -670,33 +693,33 @@ function updateConnUI(s) {
   box.style.gap = '6px';
   if (s.status === 'connected') {
     box.className = 'conn-status connected';
-    box.innerHTML = `${DOT_ICON} Bağlı — ${s.phone || ''}`;
-    document.getElementById('conn-content').innerHTML = `<div style="color:var(--accent);display:flex;justify-content:center">${ICON_CHECK.replace('width="14" height="14"','width="48" height="48"')}</div><div style="color:var(--accent);margin-top:8px;text-align:center">Bağlantı başarılı!</div>`;
+    box.innerHTML = `${DOT_ICON} ${t('a.connect.connected', { phone: s.phone || '' })}`;
+    document.getElementById('conn-content').innerHTML = `<div style="color:var(--accent);display:flex;justify-content:center">${ICON_CHECK.replace('width="14" height="14"','width="48" height="48"')}</div><div style="color:var(--accent);margin-top:8px;text-align:center">${t('a.connect.connect_success')}</div>`;
     setTimeout(() => { renderCustomers(); }, 1000);
   } else if (s.status === 'connecting' || s.status === 'qr_ready') {
     box.className = 'conn-status connecting';
-    box.innerHTML = `${ICON_REFRESH} Bağlanıyor...`;
+    box.innerHTML = `${ICON_REFRESH} ${t('a.connect.connecting')}`;
   } else {
     box.className = 'conn-status disconnected';
-    box.innerHTML = `${DOT_ICON} Bağlı Değil`;
+    box.innerHTML = `${DOT_ICON} ${t('a.connect.disconnected')}`;
   }
 }
 
 async function startConnect(method) {
-  document.getElementById('conn-content').innerHTML = `<div class="spin" style="width:30px;height:30px"></div><div style="color:var(--muted);margin-top:8px;font-size:13px">Hazırlanıyor...</div>`;
+  document.getElementById('conn-content').innerHTML = `<div class="spin" style="width:30px;height:30px"></div><div style="color:var(--muted);margin-top:8px;font-size:13px">${t('a.connect.preparing')}</div>`;
   await apiFetch(`/api/admin/customers/${currentCustomerId}/connect`, { method: 'POST', body: JSON.stringify({ method }) });
 }
 
 async function startConnectPairing() {
-  const phone = await uiPrompt('WhatsApp telefon numarası (ülke koduyla, +90 dahil):');
+  const phone = await uiPrompt(t('a.connect.pairing_prompt'));
   if (!phone) return;
   await apiFetch(`/api/admin/customers/${currentCustomerId}`, { method: 'PUT', body: JSON.stringify({ phone }) });
-  document.getElementById('conn-content').innerHTML = `<div class="spin" style="width:30px;height:30px"></div><div style="color:var(--muted);margin-top:8px;font-size:13px">Kod alınıyor...</div>`;
+  document.getElementById('conn-content').innerHTML = `<div class="spin" style="width:30px;height:30px"></div><div style="color:var(--muted);margin-top:8px;font-size:13px">${t('a.connect.getting_code')}</div>`;
   await apiFetch(`/api/admin/customers/${currentCustomerId}/connect`, { method: 'POST', body: JSON.stringify({ method: 'pairing', phone }) });
 }
 
 async function disconnectWA() {
-  if (!await uiConfirm('Bağlantı kesilsin mi?', { danger: true, confirmLabel: 'Kes' })) return;
+  if (!await uiConfirm(t('a.connect.disconnect_confirm'), { danger: true, confirmLabel: t('a.connect.disconnect_confirm_btn') })) return;
   await apiFetch(`/api/admin/customers/${currentCustomerId}/disconnect`, { method: 'POST' });
   closeModal();
   renderCustomers();
@@ -704,7 +727,7 @@ async function disconnectWA() {
 
 // ── AYARLAR ─────────────────────────────────────────────────────
 async function renderSettings() {
-  document.getElementById('page-title').textContent = 'Ayarlar';
+  document.getElementById('page-title').textContent = t('a.settings.title');
   document.getElementById('topbar-actions').innerHTML = '';
   const s = await apiFetch('/api/admin/settings');
   const pkgs = s.packages || [];
@@ -712,69 +735,63 @@ async function renderSettings() {
   document.getElementById('page-content').innerHTML = `
     <!-- Token ile müşteri ara -->
     <div class="card">
-      <div class="card-title">🔍 Token ile Müşteri Bul</div>
+      <div class="card-title">${t('a.settings.find_title')}</div>
       <div style="display:flex;gap:8px">
-        <input type="text" id="find-token" placeholder="Token yapıştır..." style="flex:1">
-        <button class="btn btn-primary" onclick="findByToken()">Ara</button>
+        <input type="text" id="find-token" placeholder="${t('a.settings.find_ph')}" style="flex:1">
+        <button class="btn btn-primary" onclick="findByToken()">${t('a.settings.find_btn')}</button>
       </div>
       <div id="find-result" style="margin-top:12px"></div>
     </div>
 
     <!-- Paket Ayarları -->
     <div class="card">
-      <div class="card-title">📦 Paket Ayarları</div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Müşteri dashboard'unda gösterilecek paketler</p>
+      <div class="card-title">${t('a.settings.packages_title')}</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">${t('a.settings.packages_desc')}</p>
       <div id="packages-list">
         ${pkgs.map((p,i) => `
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px">
           <div class="row2" style="gap:8px;margin-bottom:8px">
-            <div><label>Paket Adı</label><input id="pkg-name-${i}" value="${p.name}" placeholder="Basic"></div>
-            <div><label>Fiyat</label><input id="pkg-price-${i}" value="${p.price}" placeholder="150₺/ay"></div>
+            <div><label>${t('a.settings.pkg_name')}</label><input id="pkg-name-${i}" value="${p.name}" placeholder="Basic"></div>
+            <div><label>${t('a.settings.pkg_price')}</label><input id="pkg-price-${i}" value="${p.price}" placeholder="150₺/ay"></div>
           </div>
           <div class="row2" style="gap:8px;margin-bottom:8px">
-            <div><label>Günlük Limit</label><input type="number" id="pkg-limit-${i}" value="${p.limit}" placeholder="100"></div>
-            <div><label>Açıklama</label><input id="pkg-desc-${i}" value="${p.desc||''}" placeholder="Küçük işletmeler için"></div>
+            <div><label>${t('a.settings.pkg_limit')}</label><input type="number" id="pkg-limit-${i}" value="${p.limit}" placeholder="100"></div>
+            <div><label>${t('a.settings.pkg_desc')}</label><input id="pkg-desc-${i}" value="${p.desc||''}" placeholder="Küçük işletmeler için"></div>
           </div>
         </div>`).join('')}
       </div>
-      <button class="btn btn-green btn-full" onclick="savePackages()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} Paketleri Kaydet</button>
+      <button class="btn btn-green btn-full" onclick="savePackages()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} ${t('a.settings.save_packages_btn')}</button>
       <div id="pkg-result" style="margin-top:8px;font-size:12px"></div>
     </div>
 
     <!-- İletişim Bilgileri -->
     <div class="card">
-      <div class="card-title">📞 İletişim Bilgileri</div>
+      <div class="card-title">${t('a.settings.contact_title')}</div>
       <div class="field">
-        <label>Limit dolunca görünecek mesaj</label>
-        <input type="text" id="s-msg" value="${s.contact_message||''}" placeholder="Demo süreniz bitti. Devam için iletişime geçin.">
+        <label>${t('a.settings.contact_msg_label')}</label>
+        <input type="text" id="s-msg" value="${s.contact_message||''}" placeholder="${t('a.settings.contact_msg_ph')}">
       </div>
       <div class="field">
-        <label>WhatsApp / Telefon</label>
+        <label>${t('a.settings.contact_phone_label')}</label>
         <input type="text" id="s-phone" value="${s.contact_phone||''}" placeholder="+905551234567">
       </div>
       <div class="field">
-        <label>E-posta</label>
+        <label>${t('a.settings.contact_email_label')}</label>
         <input type="email" id="s-email" value="${s.contact_email||''}" placeholder="info@sirketiniz.com">
       </div>
-      <button class="btn btn-primary btn-full" onclick="saveSettings()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} Kaydet</button>
+      <button class="btn btn-primary btn-full" onclick="saveSettings()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} ${t('a.save_btn')}</button>
       <div id="settings-result" style="margin-top:10px;font-size:13px"></div>
     </div>
 
     <!-- API Güvenliği -->
     <div class="card">
-      <div class="card-title">🔒 API Güvenliği (CORS)</div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
-        Panel sayfaları (bu panel, Müşteri Paneli) ve sunucu-sunucu çağrıları bundan etkilenmez.
-        Bu liste yalnızca bir TARAYICIDAN, farklı bir siteden doğrudan API'ye (/api/send vb.) istek
-        atılmasına izin verir. Boş bırakırsanız tarayıcı kaynaklı çapraz-site istekler reddedilir
-        (en güvenli). Müşterinizin kendi web sitesinden API'yi doğrudan tarayıcıdan çağırması
-        gerekiyorsa o sitenin adresini buraya ekleyin.
-      </p>
+      <div class="card-title">${t('a.settings.cors_title')}</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">${t('a.settings.cors_desc')}</p>
       <div class="field">
-        <label>İzinli originler (virgülle ayrılmış, örn: https://musteri-sitesi.com)</label>
-        <input type="text" id="s-cors" value="${s.cors_origins||''}" placeholder="https://site1.com, https://site2.com (* = herkese açık, önerilmez)">
+        <label>${t('a.settings.cors_label')}</label>
+        <input type="text" id="s-cors" value="${s.cors_origins||''}" placeholder="${t('a.settings.cors_ph')}">
       </div>
-      <button class="btn btn-primary btn-full" onclick="saveCorsOrigins()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} Kaydet</button>
+      <button class="btn btn-primary btn-full" onclick="saveCorsOrigins()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} ${t('a.save_btn')}</button>
       <div id="cors-result" style="margin-top:10px;font-size:13px"></div>
     </div>`;
 }
@@ -786,9 +803,9 @@ async function saveCorsOrigins() {
   });
   const el = document.getElementById('cors-result');
   if (r.ok) {
-    el.innerHTML = '<span style="color:var(--accent)">✅ Kaydedildi!</span>';
+    el.innerHTML = `<span style="color:var(--accent)">${t('a.saved_ok')}</span>`;
   } else {
-    el.innerHTML = `<span style="color:var(--red)">❌ Hata: ${r.error}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${t('a.error_label', { msg: r.error })}</span>`;
   }
 }
 
@@ -797,7 +814,7 @@ async function findByToken() {
   if (!token) return;
   const r = await apiFetch(`/api/admin/find/${token}`);
   const el = document.getElementById('find-result');
-  if (r.error) { el.innerHTML = `<div class="alert alert-red">❌ ${r.error}</div>`; return; }
+  if (r.error) { el.innerHTML = `<div class="alert alert-red">${t('a.find.not_found_error', { msg: r.error })}</div>`; return; }
 
   const s = await apiFetch('/api/admin/settings');
   const pkgs = s.packages || [];
@@ -808,31 +825,31 @@ async function findByToken() {
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${r.email||''} · ${r.phone||''}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <span class="badge badge-blue">${r.plan}</span>
-        <span class="badge ${r.wa_status==='connected'?'badge-green':'badge-gray'}">${r.wa_status==='connected'?DOT_ICON+' Bağlı':DOT_ICON+' Bağlı Değil'}</span>
-        <span style="font-size:12px;color:var(--muted)">${r.daily_limit}/gün · ${r.total_usage||0} toplam kullanım</span>
+        <span class="badge ${r.wa_status==='connected'?'badge-green':'badge-gray'}">${r.wa_status==='connected'?DOT_ICON+' '+t('a.customers.connected'):DOT_ICON+' '+t('a.customers.not_connected')}</span>
+        <span style="font-size:12px;color:var(--muted)">${t('a.find.per_day_usage', { limit: r.daily_limit, usage: r.total_usage||0 })}</span>
       </div>
       <div class="field">
-        <label>Yeni Plan Seç</label>
+        <label>${t('a.find.new_plan_label')}</label>
         <select id="upgrade-plan" onchange="onPlanChange(${JSON.stringify(pkgs).replace(/"/g,'&quot;')})">
-          ${pkgs.map(p => `<option value="${p.id}" data-limit="${p.limit}" ${p.id===r.plan?'selected':''}>${p.name} — ${p.price} (${p.limit}/gün)</option>`).join('')}
+          ${pkgs.map(p => `<option value="${p.id}" data-limit="${p.limit}" ${p.id===r.plan?'selected':''}>${p.name} — ${p.price} (${t('a.customers.per_day', { limit: p.limit })})</option>`).join('')}
         </select>
       </div>
       <div class="field">
-        <label>Günlük Limit (override)</label>
+        <label>${t('a.find.limit_override_label')}</label>
         <input type="number" id="upgrade-limit" value="${r.daily_limit}">
       </div>
       <div class="field">
-        <label>Bitiş Tarihi</label>
+        <label>${t('a.find.expiry_label')}</label>
         <input type="date" id="upgrade-expires" value="${r.expires_at ? r.expires_at.split('T')[0] : ''}">
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(30)">+1 Ay</button>
-          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(90)">+3 Ay</button>
-          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(180)">+6 Ay</button>
-          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(365)">+1 Yıl</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(30)">${t('a.find.plus1m')}</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(90)">${t('a.find.plus3m')}</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(180)">${t('a.find.plus6m')}</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="setExpiry(365)">${t('a.find.plus1y')}</button>
         </div>
       </div>
       <button class="btn btn-green btn-full" onclick="upgradePlan(${r.id}, '${r.name}', '${r.phone||''}')">
-        ⬆️ Planı Yükselt + WhatsApp Bildir
+        ${t('a.find.upgrade_btn')}
       </button>
       <div id="upgrade-result" style="margin-top:8px;font-size:13px"></div>
     </div>`;
@@ -860,7 +877,7 @@ async function upgradePlan(id, name, phone) {
   });
   const el = document.getElementById('upgrade-result');
   if (r.ok) {
-    el.innerHTML = `<span style="color:var(--accent)">✅ Plan güncellendi!${r.wa_sent ? ' WhatsApp bildirimi gönderildi.' : ''}</span>`;
+    el.innerHTML = `<span style="color:var(--accent)">${t('a.find.updated_ok')}${r.wa_sent ? t('a.find.wa_sent_suffix') : ''}</span>`;
     renderCustomers();
   } else {
     el.innerHTML = `<span style="color:var(--red)">❌ ${r.error}</span>`;
@@ -883,7 +900,7 @@ async function savePackages() {
     method: 'POST', body: JSON.stringify({ packages: pkgs })
   });
   document.getElementById('pkg-result').innerHTML = r.ok
-    ? '<span style="color:var(--accent)">✅ Paketler kaydedildi!</span>'
+    ? `<span style="color:var(--accent)">${t('a.saved_ok')}</span>`
     : `<span style="color:var(--red)">❌ ${r.error}</span>`;
 }
 
@@ -898,17 +915,17 @@ async function saveSettings() {
   });
   const el = document.getElementById('settings-result');
   if (r.ok) {
-    el.innerHTML = '<span style="color:var(--accent)">✅ Kaydedildi!</span>';
+    el.innerHTML = `<span style="color:var(--accent)">${t('a.saved_ok')}</span>`;
   } else {
-    el.innerHTML = `<span style="color:var(--red)">❌ Hata: ${r.error}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${t('a.error_label', { msg: r.error })}</span>`;
   }
 }
 
 // ── TEK MÜŞTERİYE MESAJ ──────────────────────────────────────────
 function openMessageModal(id, name) {
-  openModal(`💬 ${name}'e Mesaj`, `
-    <div class="field"><label>Mesaj</label><textarea id="msg-text" rows="4" placeholder="Mesajınızı yazın..."></textarea></div>
-    <button class="btn btn-primary btn-full" onclick="sendCustomerMessage(${id})">Gönder</button>
+  openModal(t('a.msg.title', { name }), `
+    <div class="field"><label>${t('a.msg.label')}</label><textarea id="msg-text" rows="4" placeholder="${t('a.msg.ph')}"></textarea></div>
+    <button class="btn btn-primary btn-full" onclick="sendCustomerMessage(${id})">${t('a.msg.send_btn')}</button>
     <div id="msg-result" style="margin-top:8px;font-size:13px"></div>
   `);
 }
@@ -921,13 +938,13 @@ async function sendCustomerMessage(id) {
   });
   const el = document.getElementById('msg-result');
   el.innerHTML = r.ok
-    ? '<span style="color:var(--accent)">✅ Mesaj gönderildi!</span>'
+    ? `<span style="color:var(--accent)">${t('a.msg.sent_ok')}</span>`
     : `<span style="color:var(--red)">❌ ${r.error}</span>`;
 }
 
 // ── DUYURU ───────────────────────────────────────────────────────
 async function renderBroadcast() {
-  document.getElementById('page-title').textContent = 'Duyuru';
+  document.getElementById('page-title').textContent = t('a.bc.title');
   document.getElementById('topbar-actions').innerHTML = '';
   // Hedef kitle seçenekleri Paket Ayarları'ndaki GÜNCEL paket adlarından üretilir —
   // sabit "Sadece Basic/Pro/Unlimited" yazısı admin paket adını değiştirince eskiyordu.
@@ -935,27 +952,24 @@ async function renderBroadcast() {
   const pkgs = s.packages || [
     { id: 'basic', name: 'Basic' }, { id: 'pro', name: 'Pro' }, { id: 'unlimited', name: 'Unlimited' }
   ];
-  const planOptions = pkgs.map(p => `<option value="${p.id}">Sadece ${p.name}</option>`).join('');
+  const planOptions = pkgs.map(p => `<option value="${p.id}">${t('a.bc.plan_only', { plan: p.name })}</option>`).join('');
   document.getElementById('page-content').innerHTML = `
     <div class="card">
-      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> Toplu Duyuru Gönder</div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6">
-        Ayarlar'daki iletişim telefon numaranızdan gönderilir.<br>
-        Telefonu olmayan müşteriler atlanır.
-      </p>
+      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> ${t('a.bc.card_title')}</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6">${t('a.bc.desc_html')}</p>
       <div class="field">
-        <label>Hedef Kitle</label>
+        <label>${t('a.bc.audience_label')}</label>
         <select id="bc-filter">
-          <option value="all">Tüm Aktif Müşteriler</option>
+          <option value="all">${t('a.bc.all_active')}</option>
           ${planOptions}
-          <option value="demo">Sadece Demo</option>
+          <option value="demo">${t('a.bc.demo_only')}</option>
         </select>
       </div>
       <div class="field">
-        <label>Mesaj</label>
-        <textarea id="bc-msg" rows="5" placeholder="Duyuru mesajınızı yazın..."></textarea>
+        <label>${t('a.bc.message_label')}</label>
+        <textarea id="bc-msg" rows="5" placeholder="${t('a.bc.message_ph')}"></textarea>
       </div>
-      <button class="btn btn-primary btn-full" onclick="sendBroadcast()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> Duyuru Gönder</button>
+      <button class="btn btn-primary btn-full" onclick="sendBroadcast()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> ${t('a.bc.send_btn')}</button>
       <div id="bc-result" style="margin-top:12px"></div>
     </div>`;
 }
@@ -963,10 +977,10 @@ async function renderBroadcast() {
 async function sendBroadcast() {
   const message = document.getElementById('bc-msg').value.trim();
   const plan_filter = document.getElementById('bc-filter').value;
-  if (!message) { uiToast('Mesaj gerekli', 'err'); return; }
-  if (!await uiConfirm('Duyuru gönderilsin mi?', { confirmLabel: 'Gönder' })) return;
+  if (!message) { uiToast(t('a.bc.message_required'), 'err'); return; }
+  if (!await uiConfirm(t('a.bc.confirm'), { confirmLabel: t('a.bc.confirm_btn') })) return;
 
-  document.getElementById('bc-result').innerHTML = '<span style="color:var(--muted)">Gönderiliyor...</span>';
+  document.getElementById('bc-result').innerHTML = `<span style="color:var(--muted)">${t('a.bc.sending')}</span>`;
 
   const r = await apiFetch('/api/admin/broadcast', {
     method: 'POST', body: JSON.stringify({ message, plan_filter })
@@ -975,7 +989,7 @@ async function sendBroadcast() {
   if (r.ok) {
     const success = r.results.filter(x => x.ok).length;
     const fail = r.results.filter(x => !x.ok).length;
-    let html = `<div style="color:var(--accent);margin-bottom:8px">✅ ${success} gönderildi${fail ? ` · ❌ ${fail} başarısız` : ''}</div>`;
+    let html = `<div style="color:var(--accent);margin-bottom:8px">${t('a.bc.sent_summary', { success })}${fail ? t('a.bc.fail_suffix', { fail }) : ''}</div>`;
     r.results.forEach(x => {
       html += `<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)">
         <span style="color:${x.ok?'var(--accent)':'var(--red)'}">${x.ok?'✅':'❌'}</span> ${x.name}
@@ -990,7 +1004,7 @@ async function sendBroadcast() {
 
 // ── KARA LİSTE ───────────────────────────────────────────────────
 async function renderBlacklist(q = '') {
-  document.getElementById('page-title').textContent = 'Kara Liste';
+  document.getElementById('page-title').textContent = t('a.bl.title');
   document.getElementById('topbar-actions').innerHTML = '';
 
   const list = await apiFetch('/api/admin/blacklist' + (q ? `?q=${encodeURIComponent(q)}` : ''));
@@ -1000,53 +1014,56 @@ async function renderBlacklist(q = '') {
       <div style="flex:1">
         <div style="font-weight:600">${b.name || '—'}</div>
         <div style="font-family:monospace;font-size:12px;color:var(--accent2)">${b.phone}</div>
-        <div style="font-size:11px;color:var(--muted)">${b.reason === 'demo_used' ? ICON_GIFT+' Demo kullandı' : b.reason} · ${b.created_at?.split('T')[0] || ''}</div>
+        <div style="font-size:11px;color:var(--muted)">${b.reason === 'demo_used' ? ICON_GIFT+' '+t('a.bl.demo_used') : b.reason} · ${b.created_at?.split('T')[0] || ''}</div>
       </div>
-      <button class="btn btn-danger" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px" onclick="removeFromBlacklist(${b.id})">${ICON_TRASH} Çıkar</button>
+      <button class="btn btn-danger" style="padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px" onclick="removeFromBlacklist(${b.id})">${ICON_TRASH} ${t('a.bl.remove_btn')}</button>
     </div>`).join('');
 
   document.getElementById('page-content').innerHTML = `
     <div class="card">
       <div style="display:flex;gap:8px;margin-bottom:14px">
-        <input type="text" id="bl-search" placeholder="İsim veya telefon ara..." value="${q}" style="flex:1" oninput="renderBlacklist(this.value)">
-        <button class="btn btn-ghost" onclick="openAddBlacklist()">+ Manuel Ekle</button>
+        <input type="text" id="bl-search" placeholder="${t('a.bl.search_ph')}" value="${q}" style="flex:1" oninput="renderBlacklist(this.value)">
+        <button class="btn btn-ghost" onclick="openAddBlacklist()">${t('a.bl.add_btn')}</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${list.length} kayıt</div>
-      ${rows || '<div style="text-align:center;color:var(--muted);padding:30px">Kara listede kimse yok</div>'}
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${t('a.bl.count', { n: list.length })}</div>
+      ${rows || `<div style="text-align:center;color:var(--muted);padding:30px">${t('a.bl.empty')}</div>`}
     </div>`;
 }
 
 async function removeFromBlacklist(id) {
-  if (!await uiConfirm('Kara listeden çıkarılsın mı? Tekrar demo alabilir.', { danger: true, confirmLabel: 'Çıkar' })) return;
+  if (!await uiConfirm(t('a.bl.remove_confirm'), { danger: true, confirmLabel: t('a.bl.remove_btn') })) return;
   await apiFetch(`/api/admin/blacklist/${id}`, { method: 'DELETE' });
   renderBlacklist();
 }
 
-const AUDIT_ACTION_LABELS = {
-  'admin.login': 'Admin girişi',
-  'customer.create': 'Müşteri eklendi',
-  'customer.update': 'Müşteri güncellendi',
-  'customer.delete': 'Müşteri silindi',
-  'customer.toggle': 'Müşteri durumu değişti',
-  'customer.reset_token': 'Token sıfırlandı',
-  'customer.upgrade': 'Plan yükseltildi',
-  'settings.update': 'Ayarlar değişti',
-  'blacklist.add': 'Kara listeye eklendi',
-  'blacklist.remove': 'Kara listeden çıkarıldı',
-  'broadcast.send': 'Duyuru gönderildi',
-  'changelog.create': 'Yenilik kaydı eklendi',
-  'changelog.update': 'Yenilik kaydı düzenlendi',
-  'changelog.delete': 'Yenilik kaydı silindi',
-};
+function auditActionLabels() {
+  return {
+    'admin.login': t('a.audit.action.admin_login'),
+    'customer.create': t('a.audit.action.customer_create'),
+    'customer.update': t('a.audit.action.customer_update'),
+    'customer.delete': t('a.audit.action.customer_delete'),
+    'customer.toggle': t('a.audit.action.customer_toggle'),
+    'customer.reset_token': t('a.audit.action.customer_reset_token'),
+    'customer.upgrade': t('a.audit.action.customer_upgrade'),
+    'settings.update': t('a.audit.action.settings_update'),
+    'blacklist.add': t('a.audit.action.blacklist_add'),
+    'blacklist.remove': t('a.audit.action.blacklist_remove'),
+    'broadcast.send': t('a.audit.action.broadcast_send'),
+    'changelog.create': t('a.audit.action.changelog_create'),
+    'changelog.update': t('a.audit.action.changelog_update'),
+    'changelog.delete': t('a.audit.action.changelog_delete'),
+  };
+}
 
 async function renderAuditLog() {
-  document.getElementById('page-title').textContent = 'İşlem Kaydı';
+  document.getElementById('page-title').textContent = t('a.audit.title');
   document.getElementById('topbar-actions').innerHTML = '';
 
   const { entries } = await apiFetch('/api/admin/audit-log?limit=200');
+  const labels = auditActionLabels();
 
   const rows = entries.map(e => {
-    const label = AUDIT_ACTION_LABELS[e.action] || e.action;
+    const label = labels[e.action] || e.action;
     const details = e.details ? Object.entries(e.details).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(' · ') : '';
     return `
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px">
@@ -1061,8 +1078,8 @@ async function renderAuditLog() {
 
   document.getElementById('page-content').innerHTML = `
     <div class="card">
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Son ${entries.length} işlem — en yeni üstte. Müşteri token/şifre gibi hassas değerler burada hiç tutulmaz.</div>
-      ${rows || '<div style="text-align:center;color:var(--muted);padding:30px">Henüz kayıtlı işlem yok</div>'}
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${t('a.audit.summary', { n: entries.length })}</div>
+      ${rows || `<div style="text-align:center;color:var(--muted);padding:30px">${t('a.audit.empty')}</div>`}
     </div>`;
 }
 
@@ -1073,7 +1090,7 @@ function formatBytes(n) {
 }
 
 async function renderBackups() {
-  document.getElementById('page-title').textContent = 'Yedekler';
+  document.getElementById('page-title').textContent = t('a.backups.title');
   document.getElementById('topbar-actions').innerHTML = '';
 
   const [s, b] = await Promise.all([apiFetch('/api/admin/settings'), apiFetch('/api/admin/backups')]);
@@ -1084,38 +1101,33 @@ async function renderBackups() {
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px">
       <div style="flex:1">
         <div style="font-family:monospace;font-size:12px">${f.filename}</div>
-        <div style="font-size:11px;color:var(--muted)">${new Date(f.created_at).toLocaleString('tr-TR')} · ${formatBytes(f.size)}</div>
+        <div style="font-size:11px;color:var(--muted)">${new Date(f.created_at).toLocaleString()} · ${formatBytes(f.size)}</div>
       </div>
-      <button class="btn btn-ghost" style="padding:6px 10px" onclick="downloadBackup('${f.filename}')" title="İndir">${ICON_SAVE}</button>
-      <button class="btn btn-danger" style="padding:6px 10px" onclick="deleteBackupFile('${f.filename}')" title="Sil">${ICON_TRASH}</button>
+      <button class="btn btn-ghost" style="padding:6px 10px" onclick="downloadBackup('${f.filename}')" title="${t('a.backups.download_title')}">${ICON_SAVE}</button>
+      <button class="btn btn-danger" style="padding:6px 10px" onclick="deleteBackupFile('${f.filename}')" title="${t('a.backups.delete_title')}">${ICON_TRASH}</button>
     </div>`).join('');
 
   document.getElementById('page-content').innerHTML = `
     <div class="card">
-      <div class="card-title">🗄️ Otomatik Yedekleme</div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
-        Yalnızca veritabanı (müşteriler, mesajlar, ayarlar) ve WhatsApp oturumları yedeklenir —
-        medya dosyaları (fotoğraf/video) dahil değildir, disk alanını büyük tutmasın diye.
-        Yedekler bu sunucuda tutulur; gerçek bir felaket korumasına sahip olmak için düzenli
-        aralıklarla indirip sunucu dışında saklamanızı öneririz.
-      </p>
+      <div class="card-title">${t('a.backups.auto_title')}</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">${t('a.backups.desc')}</p>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
-        <div style="font-size:13px">Otomatik yedekleme (her gün)</div>
+        <div style="font-size:13px">${t('a.backups.auto_row')}</div>
         <button id="backup-enabled-toggle" onclick="toggleBackupEnabled()" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:${s.backup_enabled ? 'var(--accent)' : 'var(--border)'};transition:background .2s">
           <span id="backup-enabled-dot" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;transform:translateX(${s.backup_enabled ? '18px' : '0'})"></span>
         </button>
       </div>
       <div class="field">
-        <label>Saklanacak yedek sayısı (eski olanlar otomatik silinir)</label>
+        <label>${t('a.backups.retention_label')}</label>
         <input type="number" id="backup-retention" value="${s.backup_retention}" min="1" style="max-width:120px">
       </div>
-      <button class="btn btn-primary" style="margin-right:8px" onclick="saveBackupSettings()">Kaydet</button>
-      <button class="btn btn-green" onclick="runBackupNow()" style="display:inline-flex;align-items:center;gap:6px">${ICON_REFRESH} Şimdi Yedekle</button>
+      <button class="btn btn-primary" style="margin-right:8px" onclick="saveBackupSettings()">${t('a.save_btn')}</button>
+      <button class="btn btn-green" onclick="runBackupNow()" style="display:inline-flex;align-items:center;gap:6px">${ICON_REFRESH} ${t('a.backups.run_now_btn')}</button>
       <div id="backup-result" style="margin-top:10px;font-size:13px"></div>
     </div>
     <div class="card">
-      <div class="card-title">Mevcut Yedekler (${backups.length})</div>
-      ${rows || '<div style="text-align:center;color:var(--muted);padding:30px">Henüz yedek yok</div>'}
+      <div class="card-title">${t('a.backups.list_title', { n: backups.length })}</div>
+      ${rows || `<div style="text-align:center;color:var(--muted);padding:30px">${t('a.backups.empty')}</div>`}
     </div>`;
 }
 
@@ -1135,15 +1147,15 @@ async function saveBackupSettings() {
     body: JSON.stringify({ backup_enabled: backupEnabledPref, backup_retention: retention })
   });
   const el = document.getElementById('backup-result');
-  el.innerHTML = r.ok ? '<span style="color:var(--accent)">✅ Kaydedildi!</span>' : `<span style="color:var(--red)">❌ Hata: ${r.error}</span>`;
+  el.innerHTML = r.ok ? `<span style="color:var(--accent)">${t('a.saved_ok')}</span>` : `<span style="color:var(--red)">${t('a.error_label', { msg: r.error })}</span>`;
 }
 
 async function runBackupNow() {
   const el = document.getElementById('backup-result');
-  el.textContent = '⏳ Yedekleniyor...';
+  el.textContent = t('a.backups.running');
   const r = await apiFetch('/api/admin/backups/run', { method: 'POST' });
-  if (r.ok) { uiToast('Yedek alındı: ' + r.filename, 'ok'); renderBackups(); }
-  else { el.innerHTML = `<span style="color:var(--red)">❌ Hata: ${r.error}</span>`; }
+  if (r.ok) { uiToast(t('a.backups.done', { filename: r.filename }), 'ok'); renderBackups(); }
+  else { el.innerHTML = `<span style="color:var(--red)">${t('a.backups.failed', { msg: r.error })}</span>`; }
 }
 
 async function downloadBackup(filename) {
@@ -1151,7 +1163,7 @@ async function downloadBackup(filename) {
     const r = await fetch(`/api/admin/backups/${encodeURIComponent(filename)}/download`, {
       headers: { 'Authorization': 'Bearer ' + adminToken }
     });
-    if (!r.ok) throw new Error('İndirilemedi');
+    if (!r.ok) throw new Error(t('a.backups.download_failed'));
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1159,20 +1171,20 @@ async function downloadBackup(filename) {
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   } catch (e) {
-    uiToast('İndirme hatası: ' + e.message, 'err');
+    uiToast(t('a.backups.download_error', { msg: e.message }), 'err');
   }
 }
 
 async function deleteBackupFile(filename) {
-  if (!await uiConfirm(`"${filename}" silinsin mi?`, { danger: true, confirmLabel: 'Sil' })) return;
+  if (!await uiConfirm(t('a.backups.delete_confirm', { filename }), { danger: true, confirmLabel: t('a.backups.delete_title') })) return;
   await apiFetch(`/api/admin/backups/${encodeURIComponent(filename)}`, { method: 'DELETE' });
   renderBackups();
 }
 
 // ── YENİLİKLER ───────────────────────────────────────────────────
 async function renderChangelog() {
-  document.getElementById('page-title').textContent = 'Yenilikler';
-  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary" onclick="openAddChangelog()">+ Yeni Kayıt</button>`;
+  document.getElementById('page-title').textContent = t('a.changelog.title');
+  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary" onclick="openAddChangelog()">${t('a.changelog.add_btn')}</button>`;
 
   const { entries } = await apiFetch('/api/admin/changelog');
 
@@ -1181,69 +1193,66 @@ async function renderChangelog() {
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
         <div style="font-weight:600">${e.title}</div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <button class="btn btn-ghost" style="padding:5px 8px" onclick='openEditChangelog(${e.id}, ${JSON.stringify(e.title)}, ${JSON.stringify(e.body)})' title="Düzenle">${ICON_EDIT}</button>
-          <button class="btn btn-danger" style="padding:5px 8px" onclick="deleteChangelogEntry(${e.id})" title="Sil">${ICON_TRASH}</button>
+          <button class="btn btn-ghost" style="padding:5px 8px" onclick='openEditChangelog(${e.id}, ${JSON.stringify(e.title)}, ${JSON.stringify(e.body)})' title="${t('a.changelog.edit_title')}">${ICON_EDIT}</button>
+          <button class="btn btn-danger" style="padding:5px 8px" onclick="deleteChangelogEntry(${e.id})" title="${t('a.changelog.delete_title')}">${ICON_TRASH}</button>
         </div>
       </div>
       <div style="font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap">${e.body}</div>
-      <div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(e.created_at + 'Z').toLocaleString('tr-TR')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(e.created_at + 'Z').toLocaleString()}</div>
     </div>`).join('');
 
   document.getElementById('page-content').innerHTML = `
     <div class="card">
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">
-        Müşteri panelinde "Yenilikler" rozeti olarak görünür — WhatsApp üzerinden gönderilen
-        "Duyuru" özelliğinden farklıdır, tamamen uygulama içinde kalır. En yeni üstte listelenir.
-      </div>
-      ${rows || '<div style="text-align:center;color:var(--muted);padding:30px">Henüz kayıt yok</div>'}
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${t('a.changelog.summary')}</div>
+      ${rows || `<div style="text-align:center;color:var(--muted);padding:30px">${t('a.changelog.empty')}</div>`}
     </div>`;
 }
 
 function openAddChangelog() {
-  openModal('Yeni Yenilik Kaydı', `
-    <div class="field"><label>Başlık *</label><input id="cl-title" placeholder="Örn: Otomatik yanıt özelliği eklendi"></div>
-    <div class="field"><label>İçerik *</label><textarea id="cl-body" rows="5" placeholder="Değişikliği kısaca açıklayın..."></textarea></div>
-    <button class="btn btn-primary btn-full" onclick="saveNewChangelog()">Ekle</button>
+  openModal(t('a.changelog.add_modal_title'), `
+    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="cl-title" placeholder="${t('a.changelog.title_ph')}"></div>
+    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="cl-body" rows="5" placeholder="${t('a.changelog.body_ph')}"></textarea></div>
+    <button class="btn btn-primary btn-full" onclick="saveNewChangelog()">${t('a.changelog.submit_btn')}</button>
   `);
 }
 
 async function saveNewChangelog() {
   const title = document.getElementById('cl-title').value.trim();
   const body = document.getElementById('cl-body').value.trim();
-  if (!title || !body) { uiToast('Başlık ve içerik gerekli', 'err'); return; }
+  if (!title || !body) { uiToast(t('a.changelog.title_body_required'), 'err'); return; }
   const r = await apiFetch('/api/admin/changelog', { method: 'POST', body: JSON.stringify({ title, body }) });
   if (r.ok) { closeModal(); renderChangelog(); }
-  else uiToast('Hata: ' + r.error, 'err');
+  else uiToast(t('a.error_label', { msg: r.error }), 'err');
 }
 
 function openEditChangelog(id, title, body) {
-  openModal('Yenilik Kaydını Düzenle', `
-    <div class="field"><label>Başlık *</label><input id="cl-edit-title" value="${title.replace(/"/g,'&quot;')}"></div>
-    <div class="field"><label>İçerik *</label><textarea id="cl-edit-body" rows="5">${body}</textarea></div>
-    <button class="btn btn-primary btn-full" onclick="saveEditChangelog(${id})">Kaydet</button>
+  openModal(t('a.changelog.edit_modal_title'), `
+    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="cl-edit-title" value="${title.replace(/"/g,'&quot;')}"></div>
+    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="cl-edit-body" rows="5">${body}</textarea></div>
+    <button class="btn btn-primary btn-full" onclick="saveEditChangelog(${id})">${t('a.save_btn')}</button>
   `);
 }
 
 async function saveEditChangelog(id) {
   const title = document.getElementById('cl-edit-title').value.trim();
   const body = document.getElementById('cl-edit-body').value.trim();
-  if (!title || !body) { uiToast('Başlık ve içerik gerekli', 'err'); return; }
+  if (!title || !body) { uiToast(t('a.changelog.title_body_required'), 'err'); return; }
   const r = await apiFetch(`/api/admin/changelog/${id}`, { method: 'PUT', body: JSON.stringify({ title, body }) });
   if (r.ok) { closeModal(); renderChangelog(); }
-  else uiToast('Hata: ' + r.error, 'err');
+  else uiToast(t('a.error_label', { msg: r.error }), 'err');
 }
 
 async function deleteChangelogEntry(id) {
-  if (!await uiConfirm('Bu kayıt silinsin mi?', { danger: true, confirmLabel: 'Sil' })) return;
+  if (!await uiConfirm(t('a.changelog.delete_confirm'), { danger: true, confirmLabel: t('a.changelog.delete_title') })) return;
   await apiFetch(`/api/admin/changelog/${id}`, { method: 'DELETE' });
   renderChangelog();
 }
 
 function openAddBlacklist() {
-  openModal('Manuel Kara Liste Ekle', `
-    <div class="field"><label>Telefon *</label><input id="bl-phone" placeholder="905551234567"></div>
-    <div class="field"><label>Ad</label><input id="bl-name" placeholder="Ahmet Yılmaz"></div>
-    <button class="btn btn-primary btn-full" onclick="addToBlacklist()">Ekle</button>
+  openModal(t('a.bl.add_modal_title'), `
+    <div class="field"><label>${t('a.bl.phone_label')}</label><input id="bl-phone" placeholder="905551234567"></div>
+    <div class="field"><label>${t('a.bl.name_label')}</label><input id="bl-name" placeholder="Ahmet Yılmaz"></div>
+    <button class="btn btn-primary btn-full" onclick="addToBlacklist()">${t('a.addcust.submit_btn')}</button>
   `);
 }
 
@@ -1257,26 +1266,23 @@ async function addToBlacklist() {
     })
   });
   if (r.ok) { closeModal(); renderBlacklist(); }
-  else uiToast('Hata: ' + r.error, 'err');
+  else uiToast(t('a.error_label', { msg: r.error }), 'err');
 }
 
 // ── SAYFALAR ─────────────────────────────────────────────────────
 function renderLinks() {
-  document.getElementById('page-title').textContent = 'Sayfalar';
+  document.getElementById('page-title').textContent = t('a.links.title');
   document.getElementById('topbar-actions').innerHTML = '';
   const host = window.location.origin;
 
   const pages = [
-    { icon: ICON_HOME, title:'Admin Panel', desc:'Bu panel — müşteri yönetimi, istatistikler', url: host + '/', badge:'Admin' },
-    { icon: ICON_USERPLUS, title:'Demo Kayıt', desc:'Müşterilerin demo hesap açtığı sayfa', url: host + '/kayit', badge:'Müşteri' },
-    { icon: ICON_BARCHART, title:'Müşteri Dashboard', desc:'Token ile kullanım, bağlantı, plan bilgisi', url: host + '/musteri', badge:'Müşteri' },
+    { icon: ICON_HOME, title: t('a.links.admin_panel_title'), desc: t('a.links.admin_panel_desc'), url: host + '/', badge: t('a.links.admin_badge') },
+    { icon: ICON_USERPLUS, title: t('a.links.demo_title'), desc: t('a.links.demo_desc'), url: host + '/kayit', badge: t('a.links.customer_badge') },
+    { icon: ICON_BARCHART, title: t('a.links.dashboard_title'), desc: t('a.links.dashboard_desc'), url: host + '/musteri', badge: t('a.links.customer_badge') },
   ];
 
   document.getElementById('page-content').innerHTML = `
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6">
-      Bu linkleri müşterilerinizle paylaşabilirsiniz.<br>
-      <strong style="color:var(--text)">Demo Kayıt</strong> linkini paylaşınca müşteriler kendi kaydını oluşturur.
-    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6">${t('a.links.desc_html')}</div>
     ${pages.map(p => `
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px">
       <div style="width:28px;height:28px;flex-shrink:0;color:var(--accent2);display:flex;align-items:center;justify-content:center">${p.icon}</div>
@@ -1289,56 +1295,36 @@ function renderLinks() {
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
         <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:5px"
-          onclick="copyPageLink(this, '${p.url}')">${ICON_CLIPBOARD} Kopyala</button>
-        <a href="${p.url}" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px">${ICON_LINK} Aç</a>
+          onclick="copyPageLink(this, '${p.url}')">${ICON_CLIPBOARD} ${t('a.links.copy_btn')}</button>
+        <a href="${p.url}" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px">${ICON_LINK} ${t('a.links.open_btn')}</a>
       </div>
     </div>`).join('')}`;
 }
 
 // ── API DÖKÜMAN ───────────────────────────────────────────────────
 function renderDocs() {
-  document.getElementById('page-title').textContent = 'API Dökümanı';
+  document.getElementById('page-title').textContent = t('a.docs.title');
   document.getElementById('topbar-actions').innerHTML = '';
   const host = window.location.origin;
   document.getElementById('page-content').innerHTML = `
     <div class="card">
-      <div class="card-title">Base URL</div>
-      <div class="api-doc" style="cursor:pointer" onclick="copyCode(this)" title="Kopyala">${host}/api <span style="color:var(--accent2);font-size:10px">📋</span></div>
+      <div class="card-title">${t('a.docs.base_url')}</div>
+      <div class="api-doc" style="cursor:pointer" onclick="copyCode(this)" title="${t('a.copy')}">${host}/api <span style="color:var(--accent2);font-size:10px">📋</span></div>
     </div>
     <div class="card">
-      <div class="card-title">Authentication</div>
-      <div class="api-doc" style="cursor:pointer" onclick="copyCode(this)" title="Kopyala">x-api-token: SİZİN_TOKEN <span style="color:var(--accent2);font-size:10px">📋</span></div>
+      <div class="card-title">${t('a.docs.auth')}</div>
+      <div class="api-doc" style="cursor:pointer" onclick="copyCode(this)" title="${t('a.copy')}">${t('a.docs.auth_body')} <span style="color:var(--accent2);font-size:10px">📋</span></div>
     </div>
     <div class="card">
-      <div class="card-title">Endpoints</div>
+      <div class="card-title">${t('a.docs.endpoints')}</div>
       <div class="api-doc">
-GET  /api/status                → Durum ve plan bilgisi
-
-POST /api/connect               → WhatsApp bağla
-     body: { method: "qr"|"pairing", phone: "905551234567" }
-
-POST /api/send                  → Mesaj gönder
-     body: { to: "905551234567", message: "Merhaba!" }
-
-POST /api/send/image            → Resim gönder
-     body: { to: "...", url: "https://...", caption: "..." }
-
-POST /api/send/document         → Dosya gönder
-     body: { to: "...", url: "...", filename: "...", mimetype: "..." }
-
-POST /api/send/bulk             → Toplu mesaj (max 50)
-     body: { messages: [{to, message}, ...] }
-
-POST /api/check                 → Numara kontrolü
-     body: { phones: ["905551234567"] }
+${t('a.docs.endpoints_body')}
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Google Sheets Apps Script Örneği</div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">
-        ⚠️ Sunucu Termux/PC'de çalışıyorsa dışarıdan erişilemez. VPS'te çalışıyorsa domain/IP kullanın.
-      </div>
-      <div class="api-doc" style="cursor:pointer;position:relative" onclick="copyCode(this)" title="Kopyalamak için tıkla">
+      <div class="card-title">${t('a.docs.sheets_title')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${t('a.docs.sheets_warning')}</div>
+      <div class="api-doc" style="cursor:pointer;position:relative" onclick="copyCode(this)" title="${t('a.connect.copy_hint_title')}">
 // Apps Script &gt; Araçlar &gt; Komut Dosyası Düzenleyicisi'ne yapıştırın
 var API_URL = '${host}/api/send'; // VPS IP: http://1.2.3.4:3000/api/send
 var API_TOKEN = 'TOKENINIZI_BURAYA_YAZIN';
@@ -1354,9 +1340,9 @@ function sendWhatsApp(phone, message) {
   try {
     var response = UrlFetchApp.fetch(API_URL, options);
     var result = JSON.parse(response.getContentText());
-    return result.ok ? 'Gönderildi' : 'Hata: ' + result.error;
+    return result.ok ? '${t('a.sheets.sent')}' : '${t('a.sheets.error_prefix')}' + result.error;
   } catch(e) {
-    return 'Bağlantı hatası: ' + e.message;
+    return '${t('a.sheets.conn_error_prefix')}' + e.message;
   }
 }
 
@@ -1374,27 +1360,28 @@ function sendAllMessages() {
     }
   }
 }
-      <span style="color:var(--accent2);font-size:10px;position:absolute;top:8px;right:8px">📋 Kopyala</span></div>
+      <span style="color:var(--accent2);font-size:10px;position:absolute;top:8px;right:8px">${t('a.docs.copy_hint')}</span></div>
     </div>`;
 }
 
-// ── MÜŞTERİ PANELİ ────────────────────────────────────────────────
+// ── MÜŞTERİ PANELİ (eski/erişilemez yol — /panel?token=xxx artık /musteri'ye yönlendiriliyor,
+// bu fonksiyonlar hiçbir yerden çağrılmıyor; geriye dönük uyumluluk için bırakıldı) ─────────
 async function showCustomerPanel(token) {
   show('customer-panel');
   if (!token) {
     document.getElementById('cp-content').innerHTML = `
-      <div class="field"><label>API Token</label><input id="cp-token" placeholder="Token girin..."></div>
-      <button class="btn btn-primary btn-full" onclick="loadCustomerPanel()">Giriş</button>`;
+      <div class="field"><label>${t('a.cp.token_label')}</label><input id="cp-token" placeholder="${t('a.cp.token_ph')}"></div>
+      <button class="btn btn-primary btn-full" onclick="loadCustomerPanel()">${t('a.cp.login_btn')}</button>`;
     return;
   }
   loadCustomerPanel(token);
 }
 
 async function loadCustomerPanel(token) {
-  const t = token || document.getElementById('cp-token')?.value.trim();
-  if (!t) return;
+  const tok = token || document.getElementById('cp-token')?.value.trim();
+  if (!tok) return;
 
-  const r = await fetch('/api/status', { headers: { 'x-api-token': t } });
+  const r = await fetch('/api/status', { headers: { 'x-api-token': tok } });
   const data = await r.json();
   if (data.error) {
     document.getElementById('cp-content').innerHTML = `<div class="alert alert-red">${data.error}</div>`;
@@ -1407,34 +1394,34 @@ async function loadCustomerPanel(token) {
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div>
           <div style="font-weight:700">${data.customer}</div>
-          <div style="font-size:12px;color:var(--muted)">${data.plan} plan · ${data.daily_limit}/gün limit</div>
+          <div style="font-size:12px;color:var(--muted)">${t('a.cp.plan_limit', { plan: data.plan, limit: data.daily_limit })}</div>
         </div>
         <span class="badge ${data.wa_status==='connected'?'badge-green':'badge-red'}">
-          ${data.wa_status==='connected'?DOT_ICON+' Bağlı':DOT_ICON+' Bağlı Değil'}
+          ${data.wa_status==='connected'?DOT_ICON+' '+t('a.customers.connected'):DOT_ICON+' '+t('a.customers.not_connected')}
         </span>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">API Token</div>
-      <div class="token-box" onclick="copyAndToast('${t}')">${t}</div>
+      <div class="card-title">${t('a.cp.token_title')}</div>
+      <div class="token-box" onclick="copyAndToast('${tok}')">${tok}</div>
     </div>
     <div class="card">
-      <div class="card-title">Mesaj Gönder (Test)</div>
-      <div class="field"><label>Telefon</label><input id="test-phone" placeholder="905551234567"></div>
-      <div class="field"><label>Mesaj</label><textarea id="test-msg" rows="2" placeholder="Merhaba!"></textarea></div>
-      <button class="btn btn-primary" onclick="testSend('${t}')">Gönder</button>
+      <div class="card-title">${t('a.cp.test_title')}</div>
+      <div class="field"><label>${t('a.cp.phone_label')}</label><input id="test-phone" placeholder="905551234567"></div>
+      <div class="field"><label>${t('a.cp.message_label')}</label><textarea id="test-msg" rows="2" placeholder="Hello!"></textarea></div>
+      <button class="btn btn-primary" onclick="testSend('${tok}')">${t('a.cp.send_btn')}</button>
       <div id="test-result" style="margin-top:8px"></div>
     </div>
     <div class="card">
-      <div class="card-title">API Kullanımı</div>
+      <div class="card-title">${t('a.cp.usage_title')}</div>
       <div class="api-doc">
-// Mesaj gönder
+// ${t('a.cp.send_btn')}
 POST ${host}/api/send
-Header: x-api-token: ${t}
-Body: { "to": "905551234567", "message": "Merhaba!" }
+Header: x-api-token: ${tok}
+Body: { "to": "905551234567", "message": "Hello!" }
 
 // Google Sheets
-headers: { 'x-api-token': '${t}' }
+headers: { 'x-api-token': '${tok}' }
       </div>
     </div>`;
 }
@@ -1442,7 +1429,7 @@ headers: { 'x-api-token': '${t}' }
 async function testSend(token) {
   const phone = document.getElementById('test-phone').value.trim();
   const message = document.getElementById('test-msg').value.trim();
-  if (!phone || !message) { uiToast('Telefon ve mesaj gerekli', 'err'); return; }
+  if (!phone || !message) { uiToast(t('a.cp.required'), 'err'); return; }
   const r = await fetch('/api/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-token': token },
@@ -1450,7 +1437,7 @@ async function testSend(token) {
   });
   const data = await r.json();
   const el = document.getElementById('test-result');
-  el.innerHTML = `<div class="alert ${data.ok?'alert-green':'alert-red'}">${data.ok?'✅ Gönderildi!':'❌ '+data.error}</div>`;
+  el.innerHTML = `<div class="alert ${data.ok?'alert-green':'alert-red'}">${data.ok?t('a.cp.sent_ok'):'❌ '+data.error}</div>`;
 }
 
 // ── MODAL ─────────────────────────────────────────────────────────
