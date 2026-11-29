@@ -416,7 +416,16 @@ function isWithinBusinessHours(customer) {
   const [startH, startM] = (customer.auto_reply_start || '09:00').split(':').map(Number);
   const [endH, endM] = (customer.auto_reply_end || '18:00').split(':').map(Number);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return nowMinutes >= (startH * 60 + startM) && nowMinutes < (endH * 60 + endM);
+  const startMinutes = startH * 60 + startM;
+  let endMinutes = endH * 60 + endM;
+  // "00:00" bitiş saati — HTML <input type="time"> "24:00" değerini desteklemediği için
+  // kullanıcı "gece yarısı/gün sonu" demek istediğinde bu değer kaydedilir. 0 olarak
+  // yorumlarsak (gün başlangıcı) pencere hep boş çıkar — nowMinutes hiçbir zaman 0'dan küçük
+  // olamayacağı için mesai saatleri içinde olduğumuz ASLA tespit edilemez, otomatik yanıt
+  // günün her saati gider (tam tersi istenen davranış). Bu yüzden 00:00 bitişi 24:00 (gün
+  // sonu) olarak ele alıyoruz.
+  if (endMinutes === 0) endMinutes = 24 * 60;
+  return nowMinutes >= startMinutes && nowMinutes < endMinutes;
 }
 
 // Aynı kişiye art arda gelen mesajlarda otomatik yanıt spam'i olmasın diye kişi başına
