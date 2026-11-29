@@ -649,6 +649,27 @@ app.post('/api/changelog/seen', customerAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// ── ADMİNE İSTEK/GERİ BİLDİRİM GÖNDER ──────────────────────────────
+// Müşteri panelinden "özellik isteği / teşekkür / hata bildirimi / diğer" — WhatsApp'a değil,
+// doğrudan admin panelindeki "İstekler" sayfasına düşer.
+const ADMIN_REQUEST_TYPES = ['feature', 'thanks', 'bug', 'other'];
+app.post('/api/admin-requests', customerAuth, (req, res) => {
+  const type = ADMIN_REQUEST_TYPES.includes(req.body?.type) ? req.body.type : 'other';
+  const message = (req.body?.message || '').toString().trim().slice(0, 2000);
+  if (!message) return res.status(400).json({ error: 'Mesaj gerekli' });
+  db.createAdminRequest(req.customer.id, type, message);
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/admin-requests', adminAuth, (req, res) => {
+  res.json({ ok: true, requests: db.getAdminRequests({ limit: 200 }) });
+});
+
+app.delete('/api/admin/admin-requests/:id', adminAuth, (req, res) => {
+  db.deleteAdminRequest(req.params.id);
+  res.json({ ok: true });
+});
+
 // Plan yükselt + otomatik WhatsApp mesajı
 app.post('/api/admin/customers/:id/upgrade', adminAuth, async (req, res) => {
   const { plan, daily_limit, expires_at } = req.body;

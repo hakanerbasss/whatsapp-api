@@ -138,6 +138,7 @@ function createTables() {
     CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS auto_reply_log (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(customer_id, contact_phone));
     CREATE TABLE IF NOT EXISTS changelog (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL DEFAULT 'manual', commit_sha TEXT, commit_url TEXT, title_tr TEXT, title_en TEXT, title_zh TEXT, body_tr TEXT, body_en TEXT, body_zh TEXT, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS admin_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, type TEXT NOT NULL DEFAULT 'other', message TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
   `);
   saveDb();
 }
@@ -605,6 +606,23 @@ function getKnownChangelogCommitShas() {
   return all(`SELECT commit_sha FROM changelog WHERE source='github' AND commit_sha IS NOT NULL`).map(r => r.commit_sha);
 }
 
+// ── MÜŞTERİDEN ADMİNE İSTEK/GERİ BİLDİRİM ─────────────────────────
+// Müşteri panelinden gönderilen kısa özellik isteği/teşekkür/hata bildirimi — admin panelinde
+// "İstekler" sayfasında, en yeni üstte listelenir. Basit tutuluyor: okundu/okunmadı takibi yok,
+// admin işini bitirdiğinde kaydı siler (audit-log/kara liste sayfalarıyla aynı sadelik).
+function createAdminRequest(customerId, type, message) {
+  run('INSERT INTO admin_requests (customer_id, type, message) VALUES (?,?,?)', [customerId, type || 'other', message]);
+  return get('SELECT * FROM admin_requests WHERE id = last_insert_rowid()');
+}
+function getAdminRequests({ limit = 200, offset = 0 } = {}) {
+  return all(`
+    SELECT ar.*, c.name as customer_name
+    FROM admin_requests ar LEFT JOIN customers c ON c.id = ar.customer_id
+    ORDER BY ar.id DESC LIMIT ? OFFSET ?`, [limit, offset]);
+}
+function deleteAdminRequest(id) { run('DELETE FROM admin_requests WHERE id=?', [id]); }
+function getAdminRequestsCount() { return get('SELECT COUNT(*) as c FROM admin_requests')?.c || 0; }
+
 // ── ZAMANLANMIŞ TOPLU GÖNDERİM ───────────────────────────────────
 // Tarayıcı kapansa/telefon uyusa bile gönderilsin diye tamamen sunucu tarafında,
 // veritabanına kaydedilmiş bir kuyruk olarak tutulur (bkz. src/scheduler.js).
@@ -651,4 +669,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas, createAdminRequest, getAdminRequests, deleteAdminRequest, getAdminRequestsCount };
