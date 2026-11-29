@@ -1182,24 +1182,39 @@ async function deleteBackupFile(filename) {
 }
 
 // ── YENİLİKLER ───────────────────────────────────────────────────
+let changelogEntriesCache = [];
+
 async function renderChangelog() {
   document.getElementById('page-title').textContent = t('a.changelog.title');
-  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary" onclick="openAddChangelog()">${t('a.changelog.add_btn')}</button>`;
+  document.getElementById('topbar-actions').innerHTML = `
+    <button class="btn btn-ghost" onclick="syncChangelogFromGithub()" style="margin-right:8px;display:inline-flex;align-items:center;gap:6px">${ICON_REFRESH} ${t('a.changelog.sync_btn')}</button>
+    <button class="btn btn-primary" onclick="openAddChangelog()">${t('a.changelog.add_btn')}</button>`;
 
   const { entries } = await apiFetch('/api/admin/changelog');
+  changelogEntriesCache = entries;
 
-  const rows = entries.map(e => `
+  const rows = entries.map(e => {
+    const isManual = e.source === 'manual';
+    const badge = isManual
+      ? `<span style="font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--accent);background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.3);border-radius:10px;padding:2px 8px">${t('a.changelog.badge_manual')}</span>`
+      : `<span style="font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:2px 8px">${t('a.changelog.badge_github')}</span>`;
+    const commitLink = e.commit_url ? ` · <a href="${e.commit_url}" target="_blank" style="color:var(--accent2)">${t('a.changelog.view_commit')}</a>` : '';
+    return `
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-        <div style="font-weight:600">${e.title}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${badge}
+          <div style="font-weight:600">${e.title_tr || ''}</div>
+        </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <button class="btn btn-ghost" style="padding:5px 8px" onclick='openEditChangelog(${e.id}, ${JSON.stringify(e.title)}, ${JSON.stringify(e.body)})' title="${t('a.changelog.edit_title')}">${ICON_EDIT}</button>
+          <button class="btn btn-ghost" style="padding:5px 8px" onclick="openEditChangelog(${e.id})" title="${t('a.changelog.edit_title')}">${ICON_EDIT}</button>
           <button class="btn btn-danger" style="padding:5px 8px" onclick="deleteChangelogEntry(${e.id})" title="${t('a.changelog.delete_title')}">${ICON_TRASH}</button>
         </div>
       </div>
-      <div style="font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap">${e.body}</div>
-      <div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(e.created_at + 'Z').toLocaleString()}</div>
-    </div>`).join('');
+      <div style="font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap">${e.body_tr || ''}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(e.created_at + 'Z').toLocaleString()}${commitLink}</div>
+    </div>`;
+  }).join('');
 
   document.getElementById('page-content').innerHTML = `
     <div class="card">
@@ -1208,36 +1223,65 @@ async function renderChangelog() {
     </div>`;
 }
 
+async function syncChangelogFromGithub() {
+  const r = await apiFetch('/api/admin/changelog/sync', { method: 'POST' });
+  if (r.ok) { uiToast(t('a.changelog.sync_result', { n: r.added }), 'ok'); renderChangelog(); }
+  else uiToast(t('a.error_label', { msg: r.error }), 'err');
+}
+
+function changelogLangFieldsHtml(prefix, v) {
+  v = v || {};
+  return `
+    <div style="font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin:14px 0 6px">${t('a.changelog.lang_tr')}</div>
+    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="${prefix}-title-tr" value="${(v.title_tr || '').replace(/"/g,'&quot;')}" placeholder="${t('a.changelog.title_ph')}"></div>
+    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="${prefix}-body-tr" rows="3" placeholder="${t('a.changelog.body_ph')}">${v.body_tr || ''}</textarea></div>
+    <div style="font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin:14px 0 6px">${t('a.changelog.lang_en')} <span style="text-transform:none;letter-spacing:0">(${t('a.changelog.optional')})</span></div>
+    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="${prefix}-title-en" value="${(v.title_en || '').replace(/"/g,'&quot;')}"></div>
+    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="${prefix}-body-en" rows="3">${v.body_en || ''}</textarea></div>
+    <div style="font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin:14px 0 6px">${t('a.changelog.lang_zh')} <span style="text-transform:none;letter-spacing:0">(${t('a.changelog.optional')})</span></div>
+    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="${prefix}-title-zh" value="${(v.title_zh || '').replace(/"/g,'&quot;')}"></div>
+    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="${prefix}-body-zh" rows="3">${v.body_zh || ''}</textarea></div>`;
+}
+
+function readChangelogLangFields(prefix) {
+  return {
+    title_tr: document.getElementById(`${prefix}-title-tr`).value.trim(),
+    body_tr: document.getElementById(`${prefix}-body-tr`).value.trim(),
+    title_en: document.getElementById(`${prefix}-title-en`).value.trim(),
+    body_en: document.getElementById(`${prefix}-body-en`).value.trim(),
+    title_zh: document.getElementById(`${prefix}-title-zh`).value.trim(),
+    body_zh: document.getElementById(`${prefix}-body-zh`).value.trim(),
+  };
+}
+
 function openAddChangelog() {
   openModal(t('a.changelog.add_modal_title'), `
-    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="cl-title" placeholder="${t('a.changelog.title_ph')}"></div>
-    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="cl-body" rows="5" placeholder="${t('a.changelog.body_ph')}"></textarea></div>
-    <button class="btn btn-primary btn-full" onclick="saveNewChangelog()">${t('a.changelog.submit_btn')}</button>
+    ${changelogLangFieldsHtml('cl')}
+    <button class="btn btn-primary btn-full" style="margin-top:10px" onclick="saveNewChangelog()">${t('a.changelog.submit_btn')}</button>
   `);
 }
 
 async function saveNewChangelog() {
-  const title = document.getElementById('cl-title').value.trim();
-  const body = document.getElementById('cl-body').value.trim();
-  if (!title || !body) { uiToast(t('a.changelog.title_body_required'), 'err'); return; }
-  const r = await apiFetch('/api/admin/changelog', { method: 'POST', body: JSON.stringify({ title, body }) });
+  const data = readChangelogLangFields('cl');
+  if (!data.title_tr || !data.body_tr) { uiToast(t('a.changelog.title_body_required'), 'err'); return; }
+  const r = await apiFetch('/api/admin/changelog', { method: 'POST', body: JSON.stringify(data) });
   if (r.ok) { closeModal(); renderChangelog(); }
   else uiToast(t('a.error_label', { msg: r.error }), 'err');
 }
 
-function openEditChangelog(id, title, body) {
+function openEditChangelog(id) {
+  const e = changelogEntriesCache.find(x => x.id === id);
+  if (!e) return;
   openModal(t('a.changelog.edit_modal_title'), `
-    <div class="field"><label>${t('a.changelog.title_label')}</label><input id="cl-edit-title" value="${title.replace(/"/g,'&quot;')}"></div>
-    <div class="field"><label>${t('a.changelog.body_label')}</label><textarea id="cl-edit-body" rows="5">${body}</textarea></div>
-    <button class="btn btn-primary btn-full" onclick="saveEditChangelog(${id})">${t('a.save_btn')}</button>
+    ${changelogLangFieldsHtml('cle', e)}
+    <button class="btn btn-primary btn-full" style="margin-top:10px" onclick="saveEditChangelog(${id})">${t('a.save_btn')}</button>
   `);
 }
 
 async function saveEditChangelog(id) {
-  const title = document.getElementById('cl-edit-title').value.trim();
-  const body = document.getElementById('cl-edit-body').value.trim();
-  if (!title || !body) { uiToast(t('a.changelog.title_body_required'), 'err'); return; }
-  const r = await apiFetch(`/api/admin/changelog/${id}`, { method: 'PUT', body: JSON.stringify({ title, body }) });
+  const data = readChangelogLangFields('cle');
+  if (!data.title_tr || !data.body_tr) { uiToast(t('a.changelog.title_body_required'), 'err'); return; }
+  const r = await apiFetch(`/api/admin/changelog/${id}`, { method: 'PUT', body: JSON.stringify(data) });
   if (r.ok) { closeModal(); renderChangelog(); }
   else uiToast(t('a.error_label', { msg: r.error }), 'err');
 }

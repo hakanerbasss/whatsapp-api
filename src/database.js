@@ -137,7 +137,7 @@ function createTables() {
     CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_username TEXT, action TEXT NOT NULL, target TEXT, details TEXT, ip TEXT, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS auto_reply_log (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(customer_id, contact_phone));
-    CREATE TABLE IF NOT EXISTS changelog (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS changelog (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL DEFAULT 'manual', commit_sha TEXT, commit_url TEXT, title_tr TEXT, title_en TEXT, title_zh TEXT, body_tr TEXT, body_en TEXT, body_zh TEXT, created_at TEXT DEFAULT (datetime('now')));
   `);
   saveDb();
 }
@@ -177,6 +177,19 @@ function migrate() {
     { table: 'customers', column: 'last_seen_changelog_id', ddl: 'ALTER TABLE customers ADD COLUMN last_seen_changelog_id INTEGER DEFAULT 0' },
     // Müşteri panelinin dili (en/tr/zh) — varsayılan İngilizce, Ayarlar'dan değiştirilebilir.
     { table: 'customers', column: 'language', ddl: "ALTER TABLE customers ADD COLUMN language TEXT DEFAULT 'en'" },
+    // Yenilikler: tek dilli title/body yerine 3 dilli (tr/en/zh) alanlar + GitHub'dan otomatik
+    // çekilen commit günlüğü için source/commit_sha/commit_url. Eski title/body sütunları
+    // (önceki sürümden kalan, boş/kullanılmayan) kasıtlı olarak silinmiyor — bkz. bu dosyanın
+    // genel kuralı: sütun hiç düşürülmez, yalnızca eklenir.
+    { table: 'changelog', column: 'source', ddl: "ALTER TABLE changelog ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'" },
+    { table: 'changelog', column: 'commit_sha', ddl: 'ALTER TABLE changelog ADD COLUMN commit_sha TEXT' },
+    { table: 'changelog', column: 'commit_url', ddl: 'ALTER TABLE changelog ADD COLUMN commit_url TEXT' },
+    { table: 'changelog', column: 'title_tr', ddl: 'ALTER TABLE changelog ADD COLUMN title_tr TEXT' },
+    { table: 'changelog', column: 'title_en', ddl: 'ALTER TABLE changelog ADD COLUMN title_en TEXT' },
+    { table: 'changelog', column: 'title_zh', ddl: 'ALTER TABLE changelog ADD COLUMN title_zh TEXT' },
+    { table: 'changelog', column: 'body_tr', ddl: 'ALTER TABLE changelog ADD COLUMN body_tr TEXT' },
+    { table: 'changelog', column: 'body_en', ddl: 'ALTER TABLE changelog ADD COLUMN body_en TEXT' },
+    { table: 'changelog', column: 'body_zh', ddl: 'ALTER TABLE changelog ADD COLUMN body_zh TEXT' },
   ];
   for (const m of columnAdditions) {
     const existing = all(`PRAGMA table_info(${m.table})`).map(c => c.name);
@@ -544,23 +557,39 @@ function recordAutoReplySent(customerId, phone) {
 }
 
 // ── YENİLİKLER (uygulama içi değişiklik günlüğü / "yenilikler" paneli) ───
-// Admin kısa duyuru/değişiklik kayıtları yazar, müşteri panelinde rozet + liste olarak görünür.
-// Bu, WhatsApp üzerinden gönderilen "Duyuru" (broadcast) özelliğinden farklıdır — tamamen
-// uygulama içinde kalır, müşterinin telefonuna WhatsApp mesajı gitmez.
-function createChangelogEntry(title, body) {
-  run('INSERT INTO changelog (title,body) VALUES (?,?)', [title, body]);
+// İki kaynaktan beslenir: admin'in elle yazdığı duyurular ("manual") ve GitHub'dan otomatik
+// çekilen commit günlüğü ("github", bkz. src/githubSync.js). Liste sıralamasında manuel
+// kayıtlar HER ZAMAN üstte (admin'in asıl duyurusu), otomatik commit günlüğü altında ikinci
+// bir "geliştirme günlüğü" bloğu gibi görünür. Bu, WhatsApp üzerinden gönderilen "Duyuru"
+// (broadcast) özelliğinden farklıdır — tamamen uygulama içinde kalır, WhatsApp mesajı gitmez.
+// Her kayıt 3 dilde (tr/en/zh) tutulur; tr admin için zorunlu taban dil, en/zh opsiyoneldir
+// (boş bırakılırsa müşteri panelinde tr'ye düşer — bkz. musteri.html'deki çözümleme mantığı).
+function createChangelogEntry(data) {
+  run(`INSERT INTO changelog (source, commit_sha, commit_url, title_tr, title_en, title_zh, body_tr, body_en, body_zh)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+    [data.source || 'manual', data.commit_sha || null, data.commit_url || null,
+     data.title_tr || null, data.title_en || null, data.title_zh || null,
+     data.body_tr || null, data.body_en || null, data.body_zh || null]);
   return get('SELECT * FROM changelog WHERE id = last_insert_rowid()');
 }
 function getChangelogEntries({ limit = 50, offset = 0 } = {}) {
-  return all('SELECT * FROM changelog ORDER BY id DESC LIMIT ? OFFSET ?', [limit, offset]);
+  return all(`SELECT * FROM changelog ORDER BY (source='manual') DESC, id DESC LIMIT ? OFFSET ?`, [limit, offset]);
 }
 function getChangelogEntry(id) { return get('SELECT * FROM changelog WHERE id=?', [id]); }
 function updateChangelogEntry(id, data) {
-  run('UPDATE changelog SET title=?, body=? WHERE id=?', [data.title, data.body, id]);
+  run(`UPDATE changelog SET title_tr=?, title_en=?, title_zh=?, body_tr=?, body_en=?, body_zh=? WHERE id=?`,
+    [data.title_tr || null, data.title_en || null, data.title_zh || null,
+     data.body_tr || null, data.body_en || null, data.body_zh || null, id]);
 }
 function deleteChangelogEntry(id) { run('DELETE FROM changelog WHERE id=?', [id]); }
 function getLatestChangelogId() { return get('SELECT MAX(id) as m FROM changelog')?.m || 0; }
 function setLastSeenChangelog(customerId, id) { run('UPDATE customers SET last_seen_changelog_id=? WHERE id=?', [id, customerId]); }
+// src/githubSync.js'in zaten günlüğe eklenmiş commit'leri atlayabilmesi için (aynı commit'i
+// tekrar tekrar eklememek adına) — uygulama katmanında dedup, DB'de UNIQUE kısıtı yok çünkü
+// SQLite'ta ALTER TABLE ADD COLUMN ile sonradan UNIQUE eklenemiyor.
+function getKnownChangelogCommitShas() {
+  return all(`SELECT commit_sha FROM changelog WHERE source='github' AND commit_sha IS NOT NULL`).map(r => r.commit_sha);
+}
 
 // ── ZAMANLANMIŞ TOPLU GÖNDERİM ───────────────────────────────────
 // Tarayıcı kapansa/telefon uyusa bile gönderilsin diye tamamen sunucu tarafında,
@@ -608,4 +637,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas };

@@ -10,6 +10,7 @@ const db = require('./database');
 const wa = require('./whatsapp');
 const scheduler = require('./scheduler');
 const backup = require('./backup');
+const githubSync = require('./githubSync');
 const push = require('./push');
 
 const app = express();
@@ -586,23 +587,35 @@ app.get('/api/admin/changelog', adminAuth, (req, res) => {
   res.json({ ok: true, entries: db.getChangelogEntries({ limit: 200 }) });
 });
 
+// Türkçe her kayıt için zorunlu taban dil (admin'in ana dili, her zaman dolu olması garanti
+// edilen tek alan) — İngilizce/Çince opsiyonel, boş bırakılırsa müşteri panelinde tr'ye düşer.
+function readChangelogBody(body) {
+  const b = body || {};
+  return {
+    title_tr: (b.title_tr || '').toString().trim(),
+    title_en: (b.title_en || '').toString().trim(),
+    title_zh: (b.title_zh || '').toString().trim(),
+    body_tr: (b.body_tr || '').toString().trim(),
+    body_en: (b.body_en || '').toString().trim(),
+    body_zh: (b.body_zh || '').toString().trim(),
+  };
+}
+
 app.post('/api/admin/changelog', adminAuth, (req, res) => {
-  const title = (req.body?.title || '').toString().trim();
-  const body = (req.body?.body || '').toString().trim();
-  if (!title || !body) return res.status(400).json({ error: 'Başlık ve içerik gerekli' });
-  const entry = db.createChangelogEntry(title, body);
-  logAdminAction(req, 'changelog.create', String(entry.id), { title });
+  const data = readChangelogBody(req.body);
+  if (!data.title_tr || !data.body_tr) return res.status(400).json({ error: 'Türkçe başlık ve içerik gerekli' });
+  const entry = db.createChangelogEntry({ source: 'manual', ...data });
+  logAdminAction(req, 'changelog.create', String(entry.id), { title: data.title_tr });
   res.json({ ok: true, entry });
 });
 
 app.put('/api/admin/changelog/:id', adminAuth, (req, res) => {
   const existing = db.getChangelogEntry(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Kayıt bulunamadı' });
-  const title = (req.body?.title || '').toString().trim();
-  const body = (req.body?.body || '').toString().trim();
-  if (!title || !body) return res.status(400).json({ error: 'Başlık ve içerik gerekli' });
-  db.updateChangelogEntry(req.params.id, { title, body });
-  logAdminAction(req, 'changelog.update', req.params.id, { title });
+  const data = readChangelogBody(req.body);
+  if (!data.title_tr || !data.body_tr) return res.status(400).json({ error: 'Türkçe başlık ve içerik gerekli' });
+  db.updateChangelogEntry(req.params.id, data);
+  logAdminAction(req, 'changelog.update', req.params.id, { title: data.title_tr });
   res.json({ ok: true });
 });
 
@@ -610,13 +623,25 @@ app.delete('/api/admin/changelog/:id', adminAuth, (req, res) => {
   const existing = db.getChangelogEntry(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Kayıt bulunamadı' });
   db.deleteChangelogEntry(req.params.id);
-  logAdminAction(req, 'changelog.delete', req.params.id, { title: existing.title });
+  logAdminAction(req, 'changelog.delete', req.params.id, { title: existing.title_tr });
   res.json({ ok: true });
+});
+
+// GitHub'dan commit günlüğünü elle (hemen) senkronize et — normalde saatte bir kendiliğinden
+// çalışır (bkz. githubSync.start()), bu yalnızca beklemeden tetiklemek için.
+app.post('/api/admin/changelog/sync', adminAuth, async (req, res) => {
+  try {
+    const added = await githubSync.syncCommits();
+    logAdminAction(req, 'changelog.sync', null, { added });
+    res.json({ ok: true, added });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // Müşteri tarafı: yenilikler listesi + "görüldü" işaretleme (rozet sıfırlama).
 app.get('/api/changelog', customerAuth, (req, res) => {
-  res.json({ ok: true, entries: db.getChangelogEntries({ limit: 30 }), last_seen_id: req.customer.last_seen_changelog_id || 0 });
+  res.json({ ok: true, entries: db.getChangelogEntries({ limit: 60 }), last_seen_id: req.customer.last_seen_changelog_id || 0 });
 });
 
 app.post('/api/changelog/seen', customerAuth, (req, res) => {
@@ -1656,6 +1681,7 @@ app.listen(PORT, async () => {
 
   scheduler.start();
   backup.start();
+  githubSync.start();
   console.log('✅ Hazır!\n');
 
   // Süresi dolmuş müşterileri otomatik askıya al (her saat kontrol)
