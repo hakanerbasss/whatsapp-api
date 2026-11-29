@@ -1800,14 +1800,15 @@ async function useTemplate(id) {
 
 async function saveCurrentAsTemplate() {
   const body = document.getElementById(activeMessageFieldId()).value.trim();
-  const hasMedia = (msgType === 'image' || msgType === 'video') && !!selectedFile;
+  const fileBlob = (msgType === 'image' && imgMode === 'camera') ? camBlob : selectedFile;
+  const hasMedia = (msgType === 'image' || msgType === 'video') && !!fileBlob;
   if (!body && !hasMedia) { uiToast(t('tp.templates.write_first'), 'err'); return; }
   const name = await uiPrompt(t('tp.templates.name_prompt'));
   if (!name) return;
   const fd = new FormData();
   fd.append('name', name);
   fd.append('body', body);
-  if (hasMedia) fd.append('file', selectedFile, selectedFile.name || 'dosya');
+  if (hasMedia) fd.append('file', fileBlob, msgType === 'image' && imgMode === 'camera' ? 'foto.jpg' : (selectedFile?.name || 'dosya'));
   try {
     const r = await fetch('/api/templates', { method: 'POST', headers: { 'x-api-token': currentToken }, body: fd });
     const data = await safeJson(r);
