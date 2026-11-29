@@ -175,6 +175,8 @@ function migrate() {
     // Uygulama içi "yenilikler" paneli — müşteri hangi yenilik kaydına kadar gördüğünü tutar
     // (rozet sayısı: changelog.id > last_seen_changelog_id olan kayıt sayısı).
     { table: 'customers', column: 'last_seen_changelog_id', ddl: 'ALTER TABLE customers ADD COLUMN last_seen_changelog_id INTEGER DEFAULT 0' },
+    // Müşteri panelinin dili (en/tr/zh) — varsayılan İngilizce, Ayarlar'dan değiştirilebilir.
+    { table: 'customers', column: 'language', ddl: "ALTER TABLE customers ADD COLUMN language TEXT DEFAULT 'en'" },
   ];
   for (const m of columnAdditions) {
     const existing = all(`PRAGMA table_info(${m.table})`).map(c => c.name);

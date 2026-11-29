@@ -914,6 +914,15 @@ app.post('/api/notify-prefs', customerAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// Müşteri panelinin dil tercihi — musteri.html/kayit.html/sartlar.html'deki dil seçiciden
+// gelir, hesaba kalıcı olarak işlenir ki hangi cihazdan girse aynı dili görsün.
+app.post('/api/musteri/language', customerAuth, (req, res) => {
+  const language = (req.body?.language || '').toString();
+  if (!['en', 'tr', 'zh'].includes(language)) return res.status(400).json({ error: 'Geçersiz dil' });
+  db.updateCustomer(req.customer.id, { language });
+  res.json({ ok: true });
+});
+
 // Basit otomatik yanıt / mesai saati dışı mesajı — bkz. whatsapp.js maybeSendAutoReply.
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 app.post('/api/auto-reply', customerAuth, (req, res) => {
@@ -1575,6 +1584,7 @@ app.get('/api/musteri/dashboard', customerAuthDashboard, (req, res) => {
     notify_incoming_messages: !!c.notify_incoming_messages,
     token_age_days: tokenAgeDays,
     unread_changelog: Math.max(0, db.getLatestChangelogId() - (c.last_seen_changelog_id || 0)),
+    language: c.language || 'en',
     auto_reply: {
       enabled: !!c.auto_reply_enabled,
       mode: c.auto_reply_mode || 'off_hours',

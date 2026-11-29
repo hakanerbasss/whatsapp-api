@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard — WhatsApp API</title>
+<title data-i18n="m.doc_title">Dashboard — WhatsApp API</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#25D366">
 <meta name="mobile-web-app-capable" content="yes">
@@ -74,19 +74,20 @@ input:focus{border-color:var(--accent);}
 </head>
 <body>
 <script src="/ui.js"></script>
+<script src="/i18n.js"></script>
 <script src="/pwa-install.js"></script>
 
 <!-- Token Giriş -->
 <div id="login-wrap" class="login-wrap" style="display:none">
   <div class="login-box">
     <div style="font-size:48px;margin-bottom:12px">🔑</div>
-    <h2 style="margin-bottom:6px">API Token Girin</h2>
-    <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Kayıt olurken aldığınız token</p>
-    <input type="text" id="login-token" placeholder="Token..." onkeydown="if(event.key==='Enter')loginWithToken()">
-    <button onclick="loginWithToken()" style="width:100%;padding:12px;border-radius:10px;border:none;background:var(--accent);color:#000;font-size:15px;font-weight:700;cursor:pointer">Giriş</button>
+    <h2 style="margin-bottom:6px" data-i18n="m.login.title">Enter API Token</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:20px" data-i18n="m.login.sub">The token you received when you signed up</p>
+    <input type="text" id="login-token" data-i18n-ph="m.login.token_ph" placeholder="Token..." onkeydown="if(event.key==='Enter')loginWithToken()">
+    <button onclick="loginWithToken()" style="width:100%;padding:12px;border-radius:10px;border:none;background:var(--accent);color:#000;font-size:15px;font-weight:700;cursor:pointer" data-i18n="m.login.btn">Log In</button>
     <div id="login-err" style="color:var(--red);font-size:12px;margin-top:8px"></div>
     <div style="margin-top:16px;font-size:12px;color:var(--muted)">
-      Hesabın yok mu? <a href="/kayit" style="color:var(--accent2)">Demo başlat →</a>
+      <span data-i18n="m.login.no_account">Don't have an account?</span> <a href="/kayit" style="color:var(--accent2)" data-i18n="m.login.start_demo">Start a demo →</a>
     </div>
   </div>
 </div>
@@ -94,10 +95,10 @@ input:focus{border-color:var(--accent);}
 <!-- Dashboard -->
 <div id="dashboard" style="display:none">
   <div class="top-bar">
-    <a href="/" class="icon-btn" title="Admin Panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
-    <button class="icon-btn" id="changelog-btn" onclick="openChangelog()" title="Yenilikler" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg><span id="changelog-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--accent);color:#000;font-size:10px;font-weight:800;border-radius:9px;min-width:17px;height:17px;padding:0 4px;align-items:center;justify-content:center;line-height:17px;text-align:center"></span></button>
-    <button class="icon-btn" id="pwa-install-btn" title="Uygulamayı İndir" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
-    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Tema"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+    <a href="/" class="icon-btn" data-i18n-title="m.top.admin_panel" title="Admin Panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
+    <button class="icon-btn" id="changelog-btn" onclick="openChangelog()" data-i18n-title="m.top.changelog" title="What's New" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg><span id="changelog-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--accent);color:#000;font-size:10px;font-weight:800;border-radius:9px;min-width:17px;height:17px;padding:0 4px;align-items:center;justify-content:center;line-height:17px;text-align:center"></span></button>
+    <button class="icon-btn" id="pwa-install-btn" data-i18n-title="m.top.install_app" title="Install App" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
+    <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" data-i18n-title="m.top.theme" title="Theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
   </div>
   <div class="wrap">
 
@@ -113,8 +114,8 @@ input:focus{border-color:var(--accent);}
     <!-- Limit uyarısı -->
     <div id="alert-limit" class="alert-box alert-limit" style="display:none">
       <div style="font-size:32px;margin-bottom:8px">⛔</div>
-      <div style="font-weight:700;font-size:16px;margin-bottom:6px" id="alert-msg">Mesaj limitiniz doldu</div>
-      <div style="font-size:13px;color:var(--muted);margin-bottom:14px">Devam etmek için aşağıdaki iletişim bilgilerini kullanın</div>
+      <div style="font-weight:700;font-size:16px;margin-bottom:6px" id="alert-msg" data-i18n="m.alert.limit_default">Your message limit is full</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px" data-i18n="m.alert.contact_hint">Use the contact details below to continue</div>
       <div id="alert-contact"></div>
     </div>
 
@@ -122,24 +123,24 @@ input:focus{border-color:var(--accent);}
     <div class="stats">
       <div class="stat">
         <div class="stat-num" id="d-limit">—</div>
-        <div class="stat-label">Toplam Limit</div>
+        <div class="stat-label" data-i18n="m.stat.total_limit">Total Limit</div>
       </div>
       <div class="stat">
         <div class="stat-num" id="d-used" style="color:var(--accent2)">—</div>
-        <div class="stat-label">Kullanılan</div>
+        <div class="stat-label" data-i18n="m.stat.used">Used</div>
       </div>
       <div class="stat">
         <div class="stat-num" id="d-remaining" style="color:var(--accent)">—</div>
-        <div class="stat-label">Kalan</div>
+        <div class="stat-label" data-i18n="m.stat.remaining">Remaining</div>
       </div>
     </div>
 
     <!-- Kullanım -->
     <div class="card">
-      <div class="card-title">Kullanım</div>
+      <div class="card-title" data-i18n="m.usage.title">Usage</div>
       <div class="prog-wrap">
         <div class="prog-label">
-          <span id="prog-text">0 / 0 mesaj</span>
+          <span id="prog-text">0 / 0</span>
           <span id="prog-pct">0%</span>
         </div>
         <div class="prog-bar">
@@ -151,15 +152,15 @@ input:focus{border-color:var(--accent);}
 
     <!-- WhatsApp Bağlantısı -->
     <div class="card">
-      <div class="card-title">WhatsApp Bağlantısı</div>
+      <div class="card-title" data-i18n="m.wa.title">WhatsApp Connection</div>
       <div style="margin-bottom:12px">
-        <span class="wa-badge" id="wa-badge">⚪ Bağlı Değil</span>
+        <span class="wa-badge" id="wa-badge">⚪ <span data-i18n="m.wa.disconnected">Not Connected</span></span>
         <span style="font-size:12px;color:var(--muted);margin-left:8px" id="wa-number"></span>
       </div>
       <div id="wa-connect-area">
         <div style="display:flex;gap:8px;margin-bottom:10px">
-          <button class="btn btn-wa" style="flex:1" onclick="startConnect('pairing')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg> Telefon Kodu ile Bağlan</button>
-          <button class="btn btn-wa" style="flex:1" onclick="startConnect('qr')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> QR ile Bağlan</button>
+          <button class="btn btn-wa" style="flex:1" onclick="startConnect('pairing')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg> <span data-i18n="m.wa.connect_pairing">Connect with Phone Code</span></button>
+          <button class="btn btn-wa" style="flex:1" onclick="startConnect('qr')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg> <span data-i18n="m.wa.connect_qr">Connect with QR</span></button>
         </div>
         <div id="wa-connect-box" style="text-align:center;padding:10px"></div>
       </div>
@@ -167,20 +168,20 @@ input:focus{border-color:var(--accent);}
 
     <!-- Bildirimler — kendi başına görünür kart, Hesap akordeonunun içinde gizli kalmasın -->
     <div class="card">
-      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> Bildirimler</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Yeni mesaj geldiğinde ve WhatsApp bağlantınız koptuğunda anında bildirim alın</div>
+      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> <span data-i18n="m.notif.title">Notifications</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px" data-i18n="m.notif.desc">Get instant notifications when a new message arrives and when your WhatsApp connection drops</div>
       <button id="push-toggle-btn" onclick="toggleNotifications()" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--accent2);background:rgba(0,212,255,.08);color:var(--accent2);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> <span id="push-toggle-label">Bildirimleri Aç</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg> <span id="push-toggle-label" data-i18n="m.notif.enable_btn">Turn On Notifications</span>
       </button>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="font-size:12px;color:var(--text)">Zamanlanmış/periyodik mesaj gönderilince bildir</div>
-        <button id="notify-scheduled-toggle" onclick="toggleScheduledNotify()" title="Zamanlanmış/periyodik gönderim bildirimleri" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
+        <div style="font-size:12px;color:var(--text)" data-i18n="m.notif.scheduled_row">Notify when a scheduled/recurring message is sent</div>
+        <button id="notify-scheduled-toggle" onclick="toggleScheduledNotify()" data-i18n-title="m.notif.scheduled_row" title="Zamanlanmış/periyodik gönderim bildirimleri" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
           <span id="notify-scheduled-dot" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s"></span>
         </button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="font-size:12px;color:var(--text)">Gelen mesajlarda bildir <span style="color:var(--muted)">(telefonunuzda WhatsApp kuruluysa zaten bildirim alırsınız, kapatabilirsiniz)</span></div>
-        <button id="notify-incoming-toggle" onclick="toggleIncomingNotify()" title="Gelen mesaj bildirimleri" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
+        <div style="font-size:12px;color:var(--text)"><span data-i18n="m.notif.incoming_row">Notify on incoming messages</span> <span style="color:var(--muted)" data-i18n="m.notif.incoming_hint">(if WhatsApp is installed on your phone you'll already get a notification — you can turn this off)</span></div>
+        <button id="notify-incoming-toggle" onclick="toggleIncomingNotify()" data-i18n-title="m.notif.incoming_row" title="Gelen mesaj bildirimleri" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
           <span id="notify-incoming-dot" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s"></span>
         </button>
       </div>
@@ -188,64 +189,64 @@ input:focus{border-color:var(--accent);}
 
     <!-- Otomatik Yanıt / Mesai Saati Dışı Mesajı -->
     <div class="card">
-      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> Otomatik Yanıt</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Gelen bir mesaja otomatik olarak önceden tanımlı bir yanıt gönderin</div>
+      <div class="card-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> <span data-i18n="m.ar.title">Auto-Reply</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px" data-i18n="m.ar.desc">Automatically send a predefined reply to an incoming message</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
-        <div style="font-size:13px">Otomatik yanıtı aç</div>
+        <div style="font-size:13px" data-i18n="m.ar.enable_row">Turn on auto-reply</div>
         <button id="ar-enabled-toggle" onclick="toggleAutoReplyEnabled()" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
           <span id="ar-enabled-dot" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s"></span>
         </button>
       </div>
       <div id="ar-fields" style="display:none">
         <div style="margin-bottom:8px">
-          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Yanıt metni</label>
-          <textarea id="ar-text" rows="3" placeholder="Örn: Mesajınız için teşekkürler, mesai saatleri içinde size dönüş yapacağız." style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;resize:vertical"></textarea>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.ar.text_label">Reply text</label>
+          <textarea id="ar-text" rows="3" data-i18n-ph="m.ar.text_ph" placeholder="E.g.: Thanks for your message — we'll get back to you during business hours." style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;resize:vertical"></textarea>
         </div>
         <div style="margin-bottom:8px">
-          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Ne zaman gönderilsin</label>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.ar.when_label">When should it be sent</label>
           <select id="ar-mode" onchange="updateAutoReplyModeVisibility()" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
-            <option value="off_hours">Sadece mesai saatleri dışında</option>
-            <option value="always">Her zaman (gelen her ilk mesajda)</option>
+            <option value="off_hours" data-i18n="m.ar.mode_off_hours">Only outside business hours</option>
+            <option value="always" data-i18n="m.ar.mode_always">Always (on every first incoming message)</option>
           </select>
         </div>
         <div id="ar-hours-fields">
           <div style="display:flex;gap:10px;margin-bottom:8px">
             <div style="flex:1">
-              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesai başlangıcı</label>
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.ar.start_label">Business hours start</label>
               <input type="time" id="ar-start" value="09:00" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
             </div>
             <div style="flex:1">
-              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesai bitişi</label>
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.ar.end_label">Business hours end</label>
               <input type="time" id="ar-end" value="18:00" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
             </div>
           </div>
           <div style="margin-bottom:8px">
-            <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesai günleri</label>
+            <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.ar.days_label">Business days</label>
             <div style="display:flex;flex-wrap:wrap;gap:6px" id="ar-days"></div>
           </div>
         </div>
-        <div style="font-size:11px;color:var(--muted);margin:4px 0 10px;line-height:1.5">
-          Aynı kişiye 24 saat içinde en fazla 1 kez gönderilir (spam gibi algılanmasın diye).
+        <div style="font-size:11px;color:var(--muted);margin:4px 0 10px;line-height:1.5" data-i18n="m.ar.throttle_note">
+          Sent at most once every 24 hours per contact (so it is not mistaken for spam).
         </div>
       </div>
-      <button class="btn btn-primary btn-full" onclick="saveAutoReply()">Kaydet</button>
+      <button class="btn btn-primary btn-full" onclick="saveAutoReply()" data-i18n="m.save_btn">Save</button>
       <div id="ar-result" style="margin-top:8px;font-size:12px"></div>
     </div>
 
     <!-- API Token -->
     <div class="card">
-      <div class="card-title">API Token</div>
+      <div class="card-title" data-i18n="m.token.title">API Token</div>
       <div id="token-age-reminder" style="display:none;font-size:12px;color:var(--yellow);background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.2);border-radius:8px;padding:8px;margin-bottom:10px"></div>
       <div style="display:flex;gap:8px;align-items:center">
         <div class="token-box" id="d-token" style="flex:1;cursor:default;user-select:all">—</div>
-        <button onclick="toggleTokenVisibility()" id="token-eye-btn" title="Göster" style="flex-shrink:0;width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-        <button onclick="copyToken()" id="copy-btn" style="flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid var(--accent2);background:rgba(0,212,255,.1);color:var(--accent2);cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg> Kopyala</button>
+        <button onclick="toggleTokenVisibility()" id="token-eye-btn" data-i18n-title="m.token.show" title="Show" style="flex-shrink:0;width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+        <button onclick="copyToken()" id="copy-btn" style="flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid var(--accent2);background:rgba(0,212,255,.1);color:var(--accent2);cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg> <span data-i18n="m.token.copy">Copy</span></button>
       </div>
       <button onclick="renewToken()" style="width:100%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid var(--yellow);background:rgba(255,215,0,.08);color:var(--yellow);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Token Yenile
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> <span data-i18n="m.token.renew_btn">Renew Token</span>
       </button>
-      <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5">
-        ⚠️ Token yenilenirse <strong>eski token geçersiz</strong> olur. Tüm entegrasyonlarınızı güncellemeniz gerekir.
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5" data-i18n-html="m.token.renew_note_html">
+        ⚠️ If you renew the token, the <strong>old token will stop working</strong>. You will need to update all your integrations.
       </div>
     </div>
 
@@ -256,19 +257,19 @@ input:focus{border-color:var(--accent);}
     <!-- Test Mesajı — Accordion -->
     <div class="accordion">
       <div class="accordion-header" onclick="toggleAccordion('acc-test')">
-        <span class="accordion-title">Test Mesajı Gönder</span>
+        <span class="accordion-title" data-i18n="m.test.title">Send a Test Message</span>
         <span class="accordion-arrow" id="arrow-acc-test">▼</span>
       </div>
       <div class="accordion-body" id="acc-test">
         <div style="margin-bottom:8px">
-          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Telefon</label>
-          <input type="tel" id="test-phone" placeholder="+905551234567 veya 905551234567" style="margin-bottom:8px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.test.phone_label">Phone</label>
+          <input type="tel" id="test-phone" data-i18n-ph="m.test.phone_ph" placeholder="+905551234567 or 905551234567" style="margin-bottom:8px">
         </div>
         <div style="margin-bottom:8px">
-          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Mesaj</label>
-          <textarea id="test-msg" rows="2" placeholder="Merhaba!" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;resize:vertical"></textarea>
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.test.message_label">Message</label>
+          <textarea id="test-msg" rows="2" data-i18n-ph="m.test.message_ph" placeholder="Hello!" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;resize:vertical"></textarea>
         </div>
-        <button class="btn btn-green" onclick="sendTest()">📤 Gönder</button>
+        <button class="btn btn-green" onclick="sendTest()" data-i18n="m.test.send_btn">📤 Send</button>
         <div id="test-result" style="margin-top:8px;font-size:13px"></div>
       </div>
     </div>
@@ -276,7 +277,7 @@ input:focus{border-color:var(--accent);}
     <!-- Hızlı Kullanım — Accordion -->
     <div class="accordion">
       <div class="accordion-header" onclick="toggleAccordion('acc-usage')">
-        <span class="accordion-title">Hızlı Kullanım</span>
+        <span class="accordion-title" data-i18n="m.usage_quick.title">Quick Start</span>
         <span class="accordion-arrow" id="arrow-acc-usage">▼</span>
       </div>
       <div class="accordion-body" id="acc-usage">
@@ -287,7 +288,7 @@ input:focus{border-color:var(--accent);}
     <!-- API Dökümanı — Accordion -->
     <div class="accordion">
       <div class="accordion-header" onclick="toggleAccordion('acc-api')">
-        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg> API Dökümanı</span>
+        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg> <span data-i18n="m.api.title">API Documentation</span></span>
         <span class="accordion-arrow" id="arrow-acc-api">▼</span>
       </div>
       <div class="accordion-body" id="acc-api">
@@ -298,21 +299,29 @@ input:focus{border-color:var(--accent);}
     <!-- Hesap — Accordion -->
     <div class="accordion">
       <div class="accordion-header" onclick="toggleAccordion('acc-account')">
-        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Hesap</span>
+        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> <span data-i18n="m.account.title">Account</span></span>
         <span class="accordion-arrow" id="arrow-acc-account">▼</span>
       </div>
       <div class="accordion-body" id="acc-account">
+        <div style="margin-bottom:12px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px" data-i18n="m.account.lang_label">Language</label>
+          <select id="lang-select" onchange="changeLanguage(this.value)" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+            <option value="zh">中文</option>
+          </select>
+        </div>
         <button onclick="deleteAccount()" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--red);background:rgba(255,68,68,.1);color:var(--red);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg> Hesabı Sil
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg> <span data-i18n="m.account.delete_btn">Delete Account</span>
         </button>
-        <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Hesabınız kalıcı olarak silinir, geri alınamaz</div>
+        <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px" data-i18n="m.account.delete_note">Your account will be permanently deleted and cannot be recovered</div>
       </div>
     </div>
 
     <!-- Geliştirici — Accordion -->
     <div class="accordion">
       <div class="accordion-header" onclick="toggleAccordion('acc-dev')">
-        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> Geliştirici</span>
+        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> <span data-i18n="m.dev.title">Developer</span></span>
         <span class="accordion-arrow" id="arrow-acc-dev">▼</span>
       </div>
       <div class="accordion-body" id="acc-dev">
@@ -321,10 +330,10 @@ input:focus{border-color:var(--accent);}
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </div>
           <div style="font-weight:800;font-size:15px">Hakan Erbaş</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px">İstanbul, Türkiye</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px" data-i18n="m.dev.location">Istanbul, Turkey</div>
         </div>
         <a href="https://wa.me/905530930325" target="_blank" class="btn btn-wa btn-full" style="margin-bottom:8px;text-decoration:none">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg> WhatsApp ile Ulaş
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg> <span data-i18n="m.dev.whatsapp_btn">Reach Out on WhatsApp</span>
         </a>
         <a href="mailto:wizaicorp@gmail.com" class="btn btn-full" style="text-decoration:none;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:var(--accent2);margin-bottom:6px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg> wizaicorp@gmail.com
@@ -334,23 +343,23 @@ input:focus{border-color:var(--accent);}
         </a>
         <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);line-height:1.7">
           WhatsApp API v1.0.0<br>
-          Kendi sunucunuzda, kendi verinizle çalışır.<br>
-          <a href="https://github.com/hakanerbasss/whatsapp-api" target="_blank" style="color:var(--accent2)">GitHub'da görüntüle</a>
+          <span data-i18n="m.dev.footer_desc">Runs on your own server, with your own data.</span><br>
+          <a href="https://github.com/hakanerbasss/whatsapp-api" target="_blank" style="color:var(--accent2)" data-i18n="m.dev.github_link">View on GitHub</a>
         </div>
       </div>
     </div>
 
     <!-- Çıkış — En altta -->
-    <button onclick="logout()" class="logout-btn" style="display:flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> Çıkış Yap</button>
-    <div style="text-align:center;margin-top:14px"><a href="/sartlar" target="_blank" style="font-size:11px;color:var(--muted)">Kullanım Şartları</a></div>
+    <button onclick="logout()" class="logout-btn" style="display:flex;align-items:center;justify-content:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> <span data-i18n="m.logout_btn">Log Out</span></button>
+    <div style="text-align:center;margin-top:14px"><a href="/sartlar" target="_blank" style="font-size:11px;color:var(--muted)" data-i18n="m.terms_link">Terms of Use</a></div>
 
   </div>
 
   <!-- Alt gezinme — her zaman sabit, sayfa kaydırılınca kaybolmaz -->
   <nav class="bottom-nav">
-    <span class="bn-item active"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span>Hesabım</span>
-    <a id="bn-sohbet" href="/sohbet" class="bn-item"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span>Sohbet</a>
-    <a id="bn-toplu" href="/toplu" class="bn-item"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span>Toplu Mesaj</a>
+    <span class="bn-item active"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></span><span data-i18n="m.nav.account">My Account</span></span>
+    <a id="bn-sohbet" href="/sohbet" class="bn-item"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span><span data-i18n="m.nav.chat">Chat</span></a>
+    <a id="bn-toplu" href="/toplu" class="bn-item"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span><span data-i18n="m.nav.bulk">Bulk Message</span></a>
   </nav>
 </div>
 
@@ -358,13 +367,13 @@ input:focus{border-color:var(--accent);}
 async function saveWebhook() {
   const url = document.getElementById('webhook-input').value.trim();
   const st = document.getElementById('webhook-status');
-  st.textContent = 'Kaydediliyor...';
+  st.textContent = t('m.webhook.saving');
   try {
     const r = await fetch('/api/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken }, body: JSON.stringify({ url }) });
     const d = await r.json();
-    st.textContent = d.ok ? '✅ Webhook kaydedildi' : '❌ ' + d.error;
+    st.textContent = d.ok ? t('m.webhook.saved') : '❌ ' + d.error;
     st.style.color = d.ok ? 'var(--accent)' : 'var(--red)';
-  } catch(e) { st.textContent = '❌ Hata: ' + e.message; st.style.color = 'var(--red)'; }
+  } catch(e) { st.textContent = t('m.error_prefix', { msg: e.message }); st.style.color = 'var(--red)'; }
 }
 
 async function loadWebhook() {
@@ -387,6 +396,7 @@ function toggleAccordion(id) {
 }
 
 let currentToken = '';
+let lastDashboardData = null;
 
 const MOON_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
 const SUN_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
@@ -410,7 +420,7 @@ function toggleTokenVisibility() {
   renderTokenDisplay();
   const btn = document.getElementById('token-eye-btn');
   btn.innerHTML = tokenVisible ? EYE_OFF_ICON : EYE_ICON;
-  btn.title = tokenVisible ? 'Gizle' : 'Göster';
+  btn.title = tokenVisible ? t('m.token.hide') : t('m.token.show');
 }
 
 function toggleTheme() {
@@ -421,7 +431,25 @@ function toggleTheme() {
   localStorage.setItem('theme', next);
 }
 
+function changeLanguage(lang) {
+  i18nSetLang(lang);
+  fetch('/api/musteri/language', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
+    body: JSON.stringify({ language: lang })
+  }).catch(() => {});
+}
+
+// Statik DOM metinleri data-i18n ile otomatik güncellenir; burada sadece JS'in kendi
+// ürettiği (template literal'lerle oluşturulmuş) dinamik içerikleri yeniden çiziyoruz.
+document.addEventListener('i18n:changed', () => {
+  const sel = document.getElementById('lang-select');
+  if (sel) sel.value = i18nGetLang();
+  if (lastDashboardData) renderDashboard(lastDashboardData, currentToken);
+});
+
 window.addEventListener('DOMContentLoaded', () => {
+  i18nInit({ storageKey: 'wa_lang' });
+
   const savedTheme = localStorage.getItem('theme') || 'dark';
   document.documentElement.setAttribute('data-theme', savedTheme);
   const btn = document.getElementById('theme-btn');
@@ -456,15 +484,23 @@ async function loadDashboard(token) {
     document.getElementById('dashboard').style.display = 'block';
     document.getElementById('bn-toplu').href = '/toplu?token=' + token;
     document.getElementById('bn-sohbet').href = '/sohbet?token=' + token;
+    // Hesaptaki dil tercihi — URL'de ?lang= verilmediyse account'taki dil geçerli olsun.
+    if (!new URLSearchParams(window.location.search).get('lang') && data.language) {
+      i18nSetLang(data.language);
+    }
     renderDashboard(data, token);
     loadWebhook();
   } catch(e) {
     document.getElementById('login-wrap').style.display = 'flex';
-    document.getElementById('login-err').textContent = '❌ Bağlantı hatası: ' + e.message;
+    document.getElementById('login-err').textContent = t('m.login.conn_error', { msg: e.message });
   }
 }
 
 function renderDashboard(d, token) {
+  lastDashboardData = d;
+  const sel = document.getElementById('lang-select');
+  if (sel) sel.value = i18nGetLang();
+
   notifyScheduledPref = d.notify_scheduled !== false;
   renderScheduledNotifyToggle();
   notifyIncomingPref = d.notify_incoming_messages !== false;
@@ -477,7 +513,7 @@ function renderDashboard(d, token) {
   if (reminder) {
     if (typeof d.token_age_days === 'number' && d.token_age_days >= 90) {
       reminder.style.display = 'block';
-      reminder.textContent = `⚠️ Bu token ${d.token_age_days} gündür değişmedi. Güvenlik için periyodik olarak yenilemenizi öneririz.`;
+      reminder.textContent = t('m.token.age_reminder', { days: d.token_age_days });
     } else {
       reminder.style.display = 'none';
     }
@@ -496,122 +532,121 @@ function renderDashboard(d, token) {
   const pct = d.daily_limit > 0 ? Math.min(100, Math.round(usedVal / d.daily_limit * 100)) : 0;
   document.getElementById('prog-fill').style.width = pct + '%';
   document.getElementById('prog-fill').style.background = pct > 80 ? '#ff4444' : pct > 50 ? '#ffd700' : '#25D366';
-  document.getElementById('prog-text').textContent = `${usedVal} / ${d.daily_limit} mesaj`;
+  document.getElementById('prog-text').textContent = t('m.usage.count', { used: usedVal, limit: d.daily_limit });
   document.getElementById('prog-pct').textContent = pct + '%';
-  document.getElementById('d-plan-note').textContent = d.plan === 'demo' ? 'Demo plan: toplam mesaj limiti' : 'Günlük mesaj limiti (gece yarısı sıfırlanır)';
+  document.getElementById('d-plan-note').textContent = d.plan === 'demo' ? t('m.usage.note_demo') : t('m.usage.note_regular');
 
   if (d.expires_at) {
     const exp = new Date(d.expires_at);
     const now = new Date();
     const daysLeft = Math.ceil((exp - now) / (1000*60*60*24));
-    const expStr = exp.toLocaleDateString('tr-TR');
+    const expStr = exp.toLocaleDateString();
     const color = daysLeft <= 0 ? 'var(--red)' : daysLeft <= 7 ? 'var(--yellow)' : 'var(--muted)';
-    const text = daysLeft <= 0 ? `⛔ Süre doldu (${expStr})` : `📅 ${expStr} · ${daysLeft} gün kaldı`;
+    const text = daysLeft <= 0 ? `⛔ ${expStr}` : `📅 ${expStr} · ${daysLeft}`;
     document.getElementById('d-plan-note').insertAdjacentHTML('afterend', `<div style="font-size:12px;color:${color};margin-top:4px">${text}</div>`);
   }
 
   const waBadge = document.getElementById('wa-badge');
   if (d.wa_status === 'connected') {
     waBadge.className = 'wa-badge wa-connected';
-    waBadge.innerHTML = DOT_ICON + ' Bağlı';
+    waBadge.innerHTML = DOT_ICON + ' ' + t('m.wa.connected');
     document.getElementById('wa-number').textContent = d.wa_number || '';
   } else {
     waBadge.className = 'wa-badge wa-disconnected';
-    waBadge.innerHTML = DOT_ICON + ' Bağlı Değil';
+    waBadge.innerHTML = DOT_ICON + ' ' + t('m.wa.disconnected');
   }
 
   renderTokenDisplay();
 
   const host = window.location.origin;
-  document.getElementById('d-example').innerHTML =
-    `POST ${host}/api/send<br>Header: x-api-token: ${token.substring(0,16)}...<br>Body: { "to": "905551234567", "message": "Merhaba!" }`;
+  document.getElementById('d-example').innerHTML = t('m.usage_quick.body', { host, tokenPreview: token.substring(0,16) });
 
   const apiDoc = document.getElementById('d-api-docs');
   if (apiDoc) {
-    const sheets = `// Apps Script > Araçlar > Komut Dosyası Düzenleyicisi\nvar API_URL = '${host}/api/send';\nvar API_TOKEN = '${token}';\n\nfunction sendWhatsApp(phone, message) {\n  var options = {\n    method: 'post',\n    contentType: 'application/json',\n    headers: { 'x-api-token': API_TOKEN },\n    payload: JSON.stringify({ to: phone, message: message }),\n    muteHttpExceptions: true\n  };\n  try {\n    var r = UrlFetchApp.fetch(API_URL, options);\n    var res = JSON.parse(r.getContentText());\n    return res.ok ? 'Gönderildi' : 'Hata: ' + res.error;\n  } catch(e) { return 'Bağlantı hatası: ' + e.message; }\n}`;
+    const sheets = `// ${t('m.sheets.title')}\nvar API_URL = '${host}/api/send';\nvar API_TOKEN = '${token}';\n\nfunction sendWhatsApp(phone, message) {\n  var options = {\n    method: 'post',\n    contentType: 'application/json',\n    headers: { 'x-api-token': API_TOKEN },\n    payload: JSON.stringify({ to: phone, message: message }),\n    muteHttpExceptions: true\n  };\n  try {\n    var r = UrlFetchApp.fetch(API_URL, options);\n    var res = JSON.parse(r.getContentText());\n    return res.ok ? '${t('m.sheets.sent')}' : '${t('m.sheets.error_prefix')}' + res.error;\n  } catch(e) { return '${t('m.sheets.conn_error_prefix')}' + e.message; }\n}`;
 
     apiDoc.innerHTML = `
       <div style="margin-bottom:10px">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Base URL</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${t('m.api.base_url')}</div>
         <div style="font-family:monospace;font-size:12px;background:var(--surface);padding:8px;border-radius:6px;cursor:pointer;border:1px solid var(--border)"
              onclick="copyToClipboard('${host}/api');this.style.borderColor='var(--accent)'">${host}/api 📋</div>
       </div>
       <div style="margin-bottom:10px">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Token</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${t('m.api.token')}</div>
         <div style="font-family:monospace;font-size:12px;background:var(--surface);padding:8px;border-radius:6px;cursor:pointer;border:1px solid var(--border);word-break:break-all"
              onclick="copyToClipboard('${token}');this.style.borderColor='var(--accent)'">${token} 📋</div>
       </div>
       <div style="font-family:monospace;font-size:11px;background:var(--surface);padding:10px;border-radius:6px;border:1px solid var(--border);line-height:2;margin-bottom:10px">
-        POST /api/send → Metin gönder<br>
-        POST /api/send/image → Resim gönder<br>
-        POST /api/send/audio → Ses gönder<br>
-        POST /api/send/document → Dosya gönder<br>
-        POST /api/send/location → Konum gönder<br>
-        POST /api/send/contact → Kişi kartı gönder<br>
-        POST /api/send/reaction → Tepki gönder<br>
-        POST /api/send/bulk → Toplu mesaj<br>
-        POST /api/webhook → Webhook URL ayarla<br>
-        GET  /api/webhook → Webhook URL sorgula<br>
-        POST /api/check → Numara kontrolü<br>
-        GET  /api/status → Durum
+        POST /api/send → ${t('m.api.ep.text')}<br>
+        POST /api/send/image → ${t('m.api.ep.image')}<br>
+        POST /api/send/audio → ${t('m.api.ep.audio')}<br>
+        POST /api/send/document → ${t('m.api.ep.document')}<br>
+        POST /api/send/location → ${t('m.api.ep.location')}<br>
+        POST /api/send/contact → ${t('m.api.ep.contact')}<br>
+        POST /api/send/reaction → ${t('m.api.ep.reaction')}<br>
+        POST /api/send/bulk → ${t('m.api.ep.bulk')}<br>
+        POST /api/webhook → ${t('m.api.ep.webhook_set')}<br>
+        GET  /api/webhook → ${t('m.api.ep.webhook_get')}<br>
+        POST /api/check → ${t('m.api.ep.check')}<br>
+        GET  /api/status → ${t('m.api.ep.status')}
       </div>
       <div style="margin-bottom:10px">
-        <div style="font-size:11px;color:var(--accent2);margin-bottom:6px;font-weight:700">🔔 Webhook Ayarla (Gelen Mesaj & Durum)</div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Gelen mesajlar ve mesaj durumları (iletildi/okundu) bu URL'e POST edilir.</div>
+        <div style="font-size:11px;color:var(--accent2);margin-bottom:6px;font-weight:700">${t('m.webhook.title')}</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${t('m.webhook.desc')}</div>
         <div style="display:flex;gap:6px">
-          <input id="webhook-input" type="url" placeholder="https://siteniz.com/webhook" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px">
-          <button onclick="saveWebhook()" style="padding:8px 14px;border-radius:8px;border:none;background:var(--accent);color:#000;font-weight:700;cursor:pointer;font-size:12px">Kaydet</button>
+          <input id="webhook-input" type="url" placeholder="${t('m.webhook.ph')}" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px">
+          <button onclick="saveWebhook()" style="padding:8px 14px;border-radius:8px;border:none;background:var(--accent);color:#000;font-weight:700;cursor:pointer;font-size:12px">${t('m.save_btn')}</button>
         </div>
         <div id="webhook-status" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
         <div style="font-family:monospace;font-size:10px;background:var(--surface);padding:8px;border-radius:6px;border:1px solid var(--border);margin-top:8px;line-height:1.8;color:var(--muted)">
-          Gelen mesaj payload:<br>
+          ${t('m.webhook.payload_incoming')}<br>
           { "event": "message", "from": "905551234567",<br>
-          &nbsp;&nbsp;"type": "text", "message": "Merhaba!",<br>
+          &nbsp;&nbsp;"type": "text", "message": "Hello!",<br>
           &nbsp;&nbsp;"timestamp": 1234567890 }<br><br>
-          Mesaj durumu payload:<br>
+          ${t('m.webhook.payload_status')}<br>
           { "event": "message_status", "message_id": "...",<br>
           &nbsp;&nbsp;"to": "905551234567", "status": "read" }
         </div>
       </div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Google Sheets Örneği</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${t('m.sheets.title')}</div>
       <div style="font-family:monospace;font-size:11px;background:var(--surface);padding:10px;border-radius:6px;border:1px solid var(--border);line-height:1.8;cursor:pointer;white-space:pre-wrap"
            onclick="copyToClipboard(this.dataset.code);this.style.borderColor='var(--accent)'"
            data-code="${sheets.replace(/"/g,'&quot;')}">${sheets} 📋</div>
 
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
-        <div style="font-size:11px;color:var(--accent2);margin-bottom:10px;font-weight:700;letter-spacing:1px">📚 TÜM ENDPOINT'LER</div>
+        <div style="font-size:11px;color:var(--accent2);margin-bottom:10px;font-weight:700;letter-spacing:1px">${t('m.api.endpoints_title')}</div>
 
         ${[
-          { title:'📝 Metin Gönder', method:'POST', path:'/api/send',
-            body:'{ "to": "905551234567", "message": "Merhaba {isim}!" }',
-            note:'to: Telefon numarası (başında 90 ile). message: Gönderilecek metin.' },
-          { title:'🖼 Resim Gönder', method:'POST', path:'/api/send/image',
-            body:'{ "to": "905551234567", "url": "https://site.com/resim.jpg", "caption": "Açıklama" }',
-            note:'url: Halka açık resim linki. caption: İsteğe bağlı açıklama.' },
-          { title:'🔊 Ses Gönder', method:'POST', path:'/api/send/audio',
-            body:'{ "to": "905551234567", "url": "https://site.com/ses.mp3" }',
-            note:'MP3, OGG, AAC formatları desteklenir. URL halka açık olmalı.' },
-          { title:'📄 Dosya Gönder', method:'POST', path:'/api/send/document',
-            body:'{ "to": "905551234567", "url": "https://site.com/dosya.pdf", "filename": "fatura.pdf", "mimetype": "application/pdf" }',
-            note:'filename ve mimetype isteğe bağlı.' },
-          { title:'📍 Konum Gönder', method:'POST', path:'/api/send/location',
-            body:'{ "to": "905551234567", "latitude": 41.0082, "longitude": 28.9784, "name": "Ofisimiz", "address": "Levent, İstanbul" }',
-            note:'name ve address isteğe bağlı. Google Maps\'ten koordinat alabilirsiniz.' },
-          { title:'👤 Kişi Kartı Gönder', method:'POST', path:'/api/send/contact',
-            body:'{ "to": "905551234567", "contact_name": "Ahmet Yılmaz", "contact_phone": "905559876543" }',
-            note:'Alıcıya bir rehber kartı gönderir.' },
-          { title:'👍 Tepki Gönder', method:'POST', path:'/api/send/reaction',
-            body:'{ "to": "905551234567", "message_id": "MESAJ_ID", "emoji": "👍" }',
-            note:'message_id: Tepki verilecek mesajın ID\'si. Webhook\'tan alınır.' },
-          { title:'📤 Toplu Mesaj', method:'POST', path:'/api/send/bulk',
-            body:'{ "messages": [{ "to": "905551234567", "message": "Merhaba!" }, { "to": "905559876543", "message": "Selam!" }] }',
-            note:'Maksimum 50 mesaj. Her mesaj arasında 3 saniye beklenir.' },
-          { title:'🔔 Webhook Ayarla', method:'POST', path:'/api/webhook',
-            body:'{ "url": "https://siteniz.com/webhook" }',
-            note:'Gelen mesajlar ve durum bildirimleri bu URL\'e POST edilir. Silmek için url: null gönderin.' },
-          { title:'📊 Durum Sorgula', method:'GET', path:'/api/status',
+          { title: t('m.api.ep1.title'), method:'POST', path:'/api/send',
+            body:'{ "to": "905551234567", "message": "Hello {name}!" }',
+            note: t('m.api.ep1.note') },
+          { title: t('m.api.ep2.title'), method:'POST', path:'/api/send/image',
+            body:'{ "to": "905551234567", "url": "https://site.com/image.jpg", "caption": "Caption" }',
+            note: t('m.api.ep2.note') },
+          { title: t('m.api.ep3.title'), method:'POST', path:'/api/send/audio',
+            body:'{ "to": "905551234567", "url": "https://site.com/audio.mp3" }',
+            note: t('m.api.ep3.note') },
+          { title: t('m.api.ep4.title'), method:'POST', path:'/api/send/document',
+            body:'{ "to": "905551234567", "url": "https://site.com/file.pdf", "filename": "invoice.pdf", "mimetype": "application/pdf" }',
+            note: t('m.api.ep4.note') },
+          { title: t('m.api.ep5.title'), method:'POST', path:'/api/send/location',
+            body:'{ "to": "905551234567", "latitude": 41.0082, "longitude": 28.9784, "name": "Our Office", "address": "Levent, Istanbul" }',
+            note: t('m.api.ep5.note') },
+          { title: t('m.api.ep6.title'), method:'POST', path:'/api/send/contact',
+            body:'{ "to": "905551234567", "contact_name": "John Doe", "contact_phone": "905559876543" }',
+            note: t('m.api.ep6.note') },
+          { title: t('m.api.ep7.title'), method:'POST', path:'/api/send/reaction',
+            body:'{ "to": "905551234567", "message_id": "MESSAGE_ID", "emoji": "👍" }',
+            note: t('m.api.ep7.note') },
+          { title: t('m.api.ep8.title'), method:'POST', path:'/api/send/bulk',
+            body:'{ "messages": [{ "to": "905551234567", "message": "Hello!" }, { "to": "905559876543", "message": "Hi!" }] }',
+            note: t('m.api.ep8.note') },
+          { title: t('m.api.ep9.title'), method:'POST', path:'/api/webhook',
+            body:'{ "url": "https://yoursite.com/webhook" }',
+            note: t('m.api.ep9.note') },
+          { title: t('m.api.ep10.title'), method:'GET', path:'/api/status',
             body:null,
-            note:'WhatsApp bağlantı durumu, plan ve kota bilgisi döner.' },
+            note: t('m.api.ep10.note') },
         ].map(ep => `
         <div style="margin-bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
           <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)">
@@ -625,7 +660,7 @@ function renderDashboard(d, token) {
         </div>`).join('')}
 
         <div style="margin-top:4px;padding:10px;background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.2);border-radius:8px;font-size:11px;color:var(--muted);line-height:1.8">
-          <strong style="color:var(--accent2)">Header (tüm isteklerde):</strong><br>
+          <strong style="color:var(--accent2)">${t('m.api.header_note')}</strong><br>
           x-api-token: ${token}<br>
           Content-Type: application/json
         </div>
@@ -640,11 +675,11 @@ function renderDashboard(d, token) {
       return `
       <div style="background:var(--surface);border:2px solid ${isCurrent ? 'var(--accent)' : 'var(--border)'};border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;transition:border-color .2s;position:relative"
            onclick="selectPlan('${p.id}','${p.name}','${p.price}',this)" id="pkg-${p.id}">
-        ${isCurrent ? '<div style="position:absolute;top:8px;right:8px;font-size:10px;background:var(--accent);color:#000;padding:2px 6px;border-radius:10px">Mevcut Plan</div>' : ''}
+        ${isCurrent ? `<div style="position:absolute;top:8px;right:8px;font-size:10px;background:var(--accent);color:#000;padding:2px 6px;border-radius:10px">${t('m.plan.current_badge')}</div>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <div style="font-weight:700">${p.name}</div>
-            <div style="font-size:12px;color:var(--muted)">${p.desc||''} · ${p.limit >= 9999 ? 'Sınırsız' : p.limit+'/gün'}</div>
+            <div style="font-size:12px;color:var(--muted)">${p.desc||''} · ${p.limit >= 9999 ? t('m.plan.unlimited') : t('m.plan.per_day', { limit: p.limit })}</div>
           </div>
           <div style="font-weight:800;color:var(--accent)">${p.price}</div>
         </div>
@@ -653,16 +688,16 @@ function renderDashboard(d, token) {
 
     document.getElementById('plan-card-container').innerHTML = `
       <div class="card" id="upgrade-card">
-        <div class="card-title">📋 Plan Yönetimi</div>
+        <div class="card-title">${t('m.plan.title')}</div>
         ${pkgHtml}
-        <div id="selected-plan" style="font-size:12px;color:var(--muted);margin:8px 0">Plan seçip mesaj gönderin...</div>
+        <div id="selected-plan" style="font-size:12px;color:var(--muted);margin:8px 0">${t('m.plan.pick_prompt')}</div>
         <button class="btn btn-green" id="upgrade-btn" onclick="sendUpgradeRequest('${waPhone}','${d.name}',currentToken)" disabled style="width:100%;opacity:.5;margin-bottom:8px">
-          💬 WhatsApp ile Plan Değişikliği Talep Et
+          ${t('m.plan.request_btn')}
         </button>
         <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:8px">
-          Plan değişikliği, uzatma veya iptal için mesaj atın
+          ${t('m.plan.request_note')}
         </div>
-        ${d.contact.email ? `<a href="mailto:${d.contact.email}?subject=Plan Talebi - ${d.name}&body=Merhaba, planım hakkında talep iletmek istiyorum.%0APlan: ${d.plan}%0AToken: ${currentToken}" class="btn" style="display:block;text-align:center;margin-bottom:8px;text-decoration:none;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:var(--accent2)">📧 E-posta Gönder</a>` : ''}
+        ${d.contact.email ? `<a href="mailto:${d.contact.email}?subject=${encodeURIComponent(t('m.plan.email_subject', { name: d.name }))}&body=${encodeURIComponent(t('m.plan.email_body'))}%0APlan: ${d.plan}%0AToken: ${currentToken}" class="btn" style="display:block;text-align:center;margin-bottom:8px;text-decoration:none;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:var(--accent2)">${t('m.plan.email_btn')}</a>` : ''}
       </div>`;
   }
 
@@ -672,14 +707,14 @@ function renderDashboard(d, token) {
     document.getElementById('alert-msg').textContent = d.contact.message;
     let contactHtml = '';
     if (d.contact.phone) contactHtml += `<a href="https://wa.me/${d.contact.phone.replace(/\D/g,'')}" style="display:inline-block;margin:4px;padding:8px 16px;background:rgba(37,211,102,.2);color:#25D366;border-radius:8px;text-decoration:none;font-size:13px">💬 WhatsApp</a>`;
-    if (d.contact.email) contactHtml += `<a href="mailto:${d.contact.email}" style="display:inline-block;margin:4px;padding:8px 16px;background:rgba(0,212,255,.1);color:#00d4ff;border-radius:8px;text-decoration:none;font-size:13px">📧 E-posta</a>`;
+    if (d.contact.email) contactHtml += `<a href="mailto:${d.contact.email}" style="display:inline-block;margin:4px;padding:8px 16px;background:rgba(0,212,255,.1);color:#00d4ff;border-radius:8px;text-decoration:none;font-size:13px">📧 Email</a>`;
     document.getElementById('alert-contact').innerHTML = contactHtml;
   }
 }
 
 function copyPairingCode(code, el) {
   copyToClipboard(code).then(() => {
-    uiToast('Kod kopyalandı!', 'ok');
+    uiToast(t('m.pairing.copied_toast'), 'ok');
     el.style.color = 'var(--accent2)';
   });
 }
@@ -687,12 +722,12 @@ function copyPairingCode(code, el) {
 function copyToken() {
   copyToClipboard(currentToken).then(() => {
     const btn = document.getElementById('copy-btn');
-    btn.innerHTML = CHECK_ICON + ' Kopyalandı!';
+    btn.innerHTML = CHECK_ICON + ' ' + t('m.token.copied');
     btn.style.borderColor = '#25D366';
     btn.style.color = '#25D366';
     btn.style.background = 'rgba(37,211,102,.1)';
     setTimeout(() => {
-      btn.innerHTML = CLIP_ICON + ' Kopyala';
+      btn.innerHTML = CLIP_ICON + ' ' + t('m.token.copy');
       btn.style.borderColor = '';
       btn.style.color = '';
       btn.style.background = '';
@@ -708,7 +743,7 @@ function selectPlan(id, name, price, el) {
   el.style.borderColor = 'var(--accent)';
   selectedPlanId = id;
   selectedPlanName = name;
-  document.getElementById('selected-plan').innerHTML = `<span style="color:var(--accent)">✅ Seçildi: ${name} — ${price}</span>`;
+  document.getElementById('selected-plan').innerHTML = `<span style="color:var(--accent)">${t('m.plan.selected', { name, price })}</span>`;
   const btn = document.getElementById('upgrade-btn');
   btn.disabled = false;
   btn.style.opacity = '1';
@@ -716,13 +751,13 @@ function selectPlan(id, name, price, el) {
 
 function sendUpgradeRequest(waPhone, name, token) {
   if (!selectedPlanId) return;
-  const msg = `Merhaba! ${name} - Plan talebi\n\nTalep edilen: ${selectedPlanName}\nToken: ${token}\n\nLütfen işlemi onaylayın.`;
+  const msg = t('m.plan.upgrade_msg', { name, plan: selectedPlanName, token });
   if (waPhone) { window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank'); }
-  else { uiToast('WhatsApp numarası tanımlanmamış. E-posta ile iletişime geçin.', 'err'); }
+  else { uiToast(t('m.plan.no_wa_number'), 'err'); }
 }
 
 async function renewToken() {
-  const ok = await uiConfirm('DİKKAT: Eski tokenınız geçersiz olacak!\n\nDevam etmek istiyor musunuz?', { danger: true, confirmLabel: 'Yenile' });
+  const ok = await uiConfirm(t('m.token.renew_confirm'), { danger: true, confirmLabel: t('m.token.renew_confirm_btn') });
   if (!ok) return;
   const r = await fetch('/api/musteri/renew-token', { method: 'POST', headers: { 'x-api-token': currentToken } });
   const data = await r.json();
@@ -735,45 +770,45 @@ async function renewToken() {
     const url = new URL(window.location);
     url.searchParams.set('token', data.token);
     window.history.replaceState({}, '', url);
-    uiToast('Token yenilendi! Yeni tokenınızı kopyalayın ve entegrasyonlarınızı güncelleyin.', 'ok');
-  } else { uiToast('Hata: ' + data.error, 'err'); }
+    uiToast(t('m.token.renewed_toast'), 'ok');
+  } else { uiToast(t('m.error_label', { msg: data.error }), 'err'); }
 }
 
 async function deleteAccount() {
-  const ok1 = await uiConfirm('Hesabınız kalıcı olarak silinecek. Emin misiniz?', { danger: true, confirmLabel: 'Sil' });
+  const ok1 = await uiConfirm(t('m.account.delete_confirm1'), { danger: true, confirmLabel: t('m.account.delete_confirm1_btn') });
   if (!ok1) return;
-  const ok2 = await uiConfirm('Son kez onaylayın — bu işlem geri alınamaz!', { danger: true, confirmLabel: 'Evet, Sil' });
+  const ok2 = await uiConfirm(t('m.account.delete_confirm2'), { danger: true, confirmLabel: t('m.account.delete_confirm2_btn') });
   if (!ok2) return;
   const r = await fetch('/api/musteri/delete', { method: 'DELETE', headers: { 'x-api-token': currentToken } });
   const data = await r.json();
   if (data.ok) {
     localStorage.removeItem('wa_customer_token');
-    uiToast('Hesabınız silindi.', 'ok');
+    uiToast(t('m.account.deleted_toast'), 'ok');
     window.location.href = '/kayit';
-  } else { uiToast('Hata: ' + data.error, 'err'); }
+  } else { uiToast(t('m.error_label', { msg: data.error }), 'err'); }
 }
 
 async function sendTest() {
   const phone = document.getElementById('test-phone').value.trim();
   const message = document.getElementById('test-msg').value.trim();
   const el = document.getElementById('test-result');
-  if (!phone || !message) { el.innerHTML = '<span style="color:var(--red)">Telefon ve mesaj gerekli</span>'; return; }
-  el.innerHTML = '<span style="color:var(--muted)">Gönderiliyor...</span>';
+  if (!phone || !message) { el.innerHTML = `<span style="color:var(--red)">${t('m.test.required')}</span>`; return; }
+  el.innerHTML = `<span style="color:var(--muted)">${t('m.test.sending')}</span>`;
   const r = await fetch('/api/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
     body: JSON.stringify({ to: phone, message })
   });
   const data = await r.json();
-  el.innerHTML = data.ok ? '<span style="color:var(--accent)">✅ Gönderildi!</span>' : `<span style="color:var(--red)">❌ ${data.error}</span>`;
+  el.innerHTML = data.ok ? `<span style="color:var(--accent)">${t('m.test.sent_ok')}</span>` : `<span style="color:var(--red)">❌ ${data.error}</span>`;
 }
 
 async function startConnect(method) {
   const box = document.getElementById('wa-connect-box');
-  box.innerHTML = '<div style="color:var(--muted);font-size:13px">Hazırlanıyor...</div>';
+  box.innerHTML = `<div style="color:var(--muted);font-size:13px">${t('m.wa.preparing')}</div>`;
   let phone = '';
   if (method === 'pairing') {
-    phone = await uiPrompt('WhatsApp telefon numaranız (örn: 905551234567):');
+    phone = await uiPrompt(t('m.wa.pairing_prompt'));
     if (!phone) return;
     phone = phone.replace(/\D/g, '');
   }
@@ -786,7 +821,7 @@ async function startConnect(method) {
   evtSource.onmessage = (e) => {
     const data = JSON.parse(e.data);
     if (data.type === 'qr') {
-      box.innerHTML = `<img src="${data.qr_base64}" style="max-width:200px;border-radius:10px;border:2px solid var(--accent)"><div style="font-size:11px;color:var(--muted);margin-top:6px">WhatsApp → Bağlı Cihazlar → QR Okut</div>`;
+      box.innerHTML = `<img src="${data.qr_base64}" style="max-width:200px;border-radius:10px;border:2px solid var(--accent)"><div style="font-size:11px;color:var(--muted);margin-top:6px">${t('m.wa.qr_hint')}</div>`;
     } else if (data.type === 'pairing') {
       if (data.code) {
         // WhatsApp bu kodu üretince genelde telefona kendiliğinden bir "bağlanma isteği" bildirimi de
@@ -795,15 +830,11 @@ async function startConnect(method) {
         // gelmeme ihtimaline karşı bir yedek.
         box.innerHTML = `
           <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:var(--accent);padding:10px;cursor:pointer" onclick="copyPairingCode('${data.code}', this)">${data.code}</div>
-          <div style="font-size:11px;color:var(--muted);margin-bottom:8px">👆 Koda dokunup kopyalayın</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${t('m.wa.code_hint')}</div>
           <div class="card" style="padding:10px 14px;cursor:pointer;text-align:left" onclick="this.querySelector('.code-help-body').style.display=this.querySelector('.code-help-body').style.display==='none'?'':'none'">
-            <div style="color:var(--accent2);font-size:13px;font-weight:700">ℹ️ Telefonunuzda bildirim gelmediyse, nasıl bağlanırım?</div>
+            <div style="color:var(--accent2);font-size:13px;font-weight:700">${t('m.wa.code_help_title')}</div>
             <div class="code-help-body" style="display:none;margin-top:10px;font-size:13px;color:var(--text);line-height:1.9">
-              1. Yukarıdaki koda dokunup kopyalayın<br>
-              2. Telefonunuzda <b>WhatsApp</b>'ı açın<br>
-              3. Sağ üstteki <b>⋮</b> (ya da Ayarlar) → <b>Bağlı Cihazlar</b><br>
-              4. <b>Cihaz Bağla</b> → <b>Telefon numarasıyla bağlan</b><br>
-              5. Kopyaladığınız kodu girin
+              ${t('m.wa.code_help_body')}
             </div>
           </div>`;
       } else if (data.error) {
@@ -813,7 +844,7 @@ async function startConnect(method) {
       evtSource.close();
       box.innerHTML = '';
       document.getElementById('wa-badge').className = 'wa-badge wa-connected';
-      document.getElementById('wa-badge').innerHTML = DOT_ICON + ' Bağlı';
+      document.getElementById('wa-badge').innerHTML = DOT_ICON + ' ' + t('m.wa.connected');
       document.getElementById('wa-number').textContent = data.phone || '';
     }
   };
@@ -844,12 +875,12 @@ async function updatePushToggleUI() {
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
-    label.textContent = sub ? 'Bildirimler Açık ✓' : 'Bildirimleri Aç';
-  } catch (e) { label.textContent = 'Bildirimleri Aç'; }
+    label.textContent = sub ? t('m.notif.enabled_btn') : t('m.notif.enable_btn');
+  } catch (e) { label.textContent = t('m.notif.enable_btn'); }
 }
 
 async function toggleNotifications() {
-  if (!pushSupported()) { uiToast('Tarayıcınız bildirimleri desteklemiyor.', 'err'); return; }
+  if (!pushSupported()) { uiToast(t('m.notif.not_supported'), 'err'); return; }
   const reg = await navigator.serviceWorker.ready;
   const existing = await reg.pushManager.getSubscription();
 
@@ -861,14 +892,14 @@ async function toggleNotifications() {
   }
 
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { uiToast('Bildirim izni verilmedi.', 'err'); return; }
+  if (perm !== 'granted') { uiToast(t('m.notif.permission_denied'), 'err'); return; }
 
   try {
     const { key } = await (await fetch('/api/push/vapid-public-key')).json();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
     await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken }, body: JSON.stringify(sub) });
   } catch (e) {
-    uiToast('Bildirimler açılamadı: ' + e.message, 'err');
+    uiToast(t('m.notif.enable_failed', { msg: e.message }), 'err');
   }
   await updatePushToggleUI();
 }
@@ -899,7 +930,7 @@ async function toggleScheduledNotify() {
   } catch (e) {
     notifyScheduledPref = !notifyScheduledPref;
     renderScheduledNotifyToggle();
-    uiToast('Kaydedilemedi: ' + e.message, 'err');
+    uiToast(t('m.notif.save_failed', { msg: e.message }), 'err');
   }
 }
 
@@ -930,17 +961,21 @@ async function toggleIncomingNotify() {
   } catch (e) {
     notifyIncomingPref = !notifyIncomingPref;
     renderIncomingNotifyToggle();
-    uiToast('Kaydedilemedi: ' + e.message, 'err');
+    uiToast(t('m.notif.save_failed', { msg: e.message }), 'err');
   }
 }
 
 // ── OTOMATİK YANIT ─────────────────────────────────────────────────
-const AR_DAY_LABELS = { mon: 'Pzt', tue: 'Sal', wed: 'Çar', thu: 'Per', fri: 'Cum', sat: 'Cmt', sun: 'Paz' };
+function arDayLabels() {
+  return { mon: t('m.ar.day_mon'), tue: t('m.ar.day_tue'), wed: t('m.ar.day_wed'), thu: t('m.ar.day_thu'), fri: t('m.ar.day_fri'), sat: t('m.ar.day_sat'), sun: t('m.ar.day_sun') };
+}
 let autoReplyEnabledPref = false;
 let autoReplySelectedDays = new Set();
+let lastAutoReplyData = null;
 
 function initAutoReplyForm(ar) {
   ar = ar || {};
+  lastAutoReplyData = ar;
   autoReplyEnabledPref = !!ar.enabled;
   autoReplySelectedDays = new Set(ar.days || ['mon', 'tue', 'wed', 'thu', 'fri']);
   document.getElementById('ar-text').value = ar.text || '';
@@ -954,7 +989,8 @@ function initAutoReplyForm(ar) {
 
 function renderAutoReplyDays() {
   const el = document.getElementById('ar-days');
-  el.innerHTML = Object.entries(AR_DAY_LABELS).map(([key, label]) => {
+  const labels = arDayLabels();
+  el.innerHTML = Object.entries(labels).map(([key, label]) => {
     const active = autoReplySelectedDays.has(key);
     return `<button type="button" onclick="toggleAutoReplyDay('${key}')" style="font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid ${active ? 'var(--accent)' : 'var(--border)'};background:${active ? 'rgba(37,211,102,.15)' : 'var(--surface)'};color:${active ? 'var(--accent)' : 'var(--muted)'};cursor:pointer">${label}</button>`;
   }).join('');
@@ -985,7 +1021,7 @@ function updateAutoReplyModeVisibility() {
 
 async function saveAutoReply() {
   const text = document.getElementById('ar-text').value.trim();
-  if (autoReplyEnabledPref && !text) { uiToast('Yanıt metni gerekli', 'err'); return; }
+  if (autoReplyEnabledPref && !text) { uiToast(t('m.ar.text_required'), 'err'); return; }
   const payload = {
     enabled: autoReplyEnabledPref,
     mode: document.getElementById('ar-mode').value,
@@ -1000,7 +1036,7 @@ async function saveAutoReply() {
     body: JSON.stringify(payload)
   });
   const data = await r.json();
-  el.innerHTML = data.ok ? '<span style="color:var(--accent)">✅ Kaydedildi!</span>' : `<span style="color:var(--red)">❌ Hata: ${data.error}</span>`;
+  el.innerHTML = data.ok ? `<span style="color:var(--accent)">${t('m.saved_ok')}</span>` : `<span style="color:var(--red)">${t('m.error_prefix', { msg: data.error })}</span>`;
 }
 
 // ── YENİLİKLER ─────────────────────────────────────────────────────
@@ -1018,16 +1054,16 @@ function updateChangelogBadge(n) {
 async function openChangelog() {
   const r = await fetch('/api/changelog', { headers: { 'x-api-token': currentToken } });
   const data = await r.json();
-  if (!data.ok) { uiToast('Yenilikler yüklenemedi', 'err'); return; }
+  if (!data.ok) { uiToast(t('m.changelog.load_failed'), 'err'); return; }
 
   const rows = (data.entries || []).map(e => `
     <div style="padding:12px 0;border-bottom:1px solid var(--border)">
       <div style="font-weight:600;margin-bottom:4px">${changelogEscapeHtml(e.title)}</div>
       <div style="font-size:13px;color:var(--muted);white-space:pre-wrap;margin-bottom:4px">${changelogEscapeHtml(e.body)}</div>
-      <div style="font-size:11px;color:var(--muted)">${new Date(e.created_at + 'Z').toLocaleDateString('tr-TR')}</div>
+      <div style="font-size:11px;color:var(--muted)">${new Date(e.created_at + 'Z').toLocaleDateString()}</div>
     </div>`).join('');
 
-  uiSheet('Yenilikler', rows || '<div style="text-align:center;color:var(--muted);padding:30px">Henüz bir kayıt yok</div>');
+  uiSheet(t('m.changelog.title'), rows || `<div style="text-align:center;color:var(--muted);padding:30px">${t('m.changelog.empty')}</div>`);
 
   updateChangelogBadge(0);
   await fetch('/api/changelog/seen', { method: 'POST', headers: { 'x-api-token': currentToken } });
