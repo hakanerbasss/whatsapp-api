@@ -1808,12 +1808,16 @@ async function saveCurrentAsTemplate() {
   fd.append('name', name);
   fd.append('body', body);
   if (hasMedia) fd.append('file', selectedFile, selectedFile.name || 'dosya');
-  const r = await fetch('/api/templates', { method: 'POST', headers: { 'x-api-token': currentToken }, body: fd });
-  const data = await safeJson(r);
-  if (!data.ok) { uiToast(t('tp.templates.save_failed', { msg: data.error }), 'err'); return; }
-  uiToast(t('tp.templates.saved_ok'), 'ok');
-  const list = document.getElementById('tpl-list')?.closest('.ui-sheet-body');
-  if (list) renderTemplateList(list);
+  try {
+    const r = await fetch('/api/templates', { method: 'POST', headers: { 'x-api-token': currentToken }, body: fd });
+    const data = await safeJson(r);
+    if (!data.ok) { uiToast(t('tp.templates.save_failed', { msg: data.error }), 'err'); return; }
+    uiToast(t('tp.templates.saved_ok'), 'ok');
+    const list = document.getElementById('tpl-list')?.closest('.ui-sheet-body');
+    if (list) renderTemplateList(list);
+  } catch (e) {
+    uiToast(e.message, 'err');
+  }
 }
 
 async function editTemplatePrompt(id) {
@@ -1862,11 +1866,15 @@ async function submitTemplateEdit(id) {
   fd.append('body', body);
   if (file) fd.append('file', file);
   if (removeMedia) fd.append('remove_media', 'true');
-  const r = await fetch(`/api/templates/${id}`, { method: 'PUT', headers: { 'x-api-token': currentToken }, body: fd });
-  const data = await safeJson(r);
-  if (!data.ok) { uiToast(t('tp.templates.save_failed', { msg: data.error }), 'err'); return; }
-  document.querySelectorAll('.ui-modal-backdrop').forEach(el => el.remove());
-  uiToast(t('tp.templates.updated_ok'), 'ok');
+  try {
+    const r = await fetch(`/api/templates/${id}`, { method: 'PUT', headers: { 'x-api-token': currentToken }, body: fd });
+    const data = await safeJson(r);
+    if (!data.ok) { uiToast(t('tp.templates.save_failed', { msg: data.error }), 'err'); return; }
+    document.querySelectorAll('.ui-modal-backdrop').forEach(el => el.remove());
+    uiToast(t('tp.templates.updated_ok'), 'ok');
+  } catch (e) {
+    uiToast(e.message, 'err');
+  }
 }
 
 async function deleteTemplateRow(id) {
