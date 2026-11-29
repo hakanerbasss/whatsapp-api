@@ -1,4 +1,9 @@
-const CACHE = 'wa-panel-v6';
+// Sürüm her yükseltildiğinde activate() eski CACHE'i (ve içindeki her şeyi, bkz. aşağıdaki
+// .js önbellekleme geçmişi) tamamen siler — bu sayede telefonlarda saklanmış ESKİ bir dosya
+// kalıntısı da temizlenmiş olur. (v7: .js dosyaları artık hiç önbelleğe yazılmıyor — bkz.
+// aşağıdaki fetch yorumu; bu sürüm atlaması o değişiklikten önce önbelleğe yazılmış olabilecek
+// eski i18n.js/ui.js kopyalarını temizlemek için gerekli.)
+const CACHE = 'wa-panel-v7';
 // HTML sayfaları artık burada YOK — bkz. aşağıdaki fetch yorumu. Yalnızca gerçek statik
 // varlıklar önbelleğe alınır.
 const SHELL = ['/manifest.json', '/manifest-admin.json', '/icons/icon.svg'];
@@ -28,8 +33,18 @@ self.addEventListener('fetch', e => {
   // "önce önbellek" stratejisi bir düzeltmenin telefona HİÇ ulaşmamasına, uygulamayı kapatıp
   // açsanız bile eski/bozuk sürümün gösterilmeye devam etmesine yol açtı — teşhisi çok zor,
   // "düzelttim ama hâlâ bozuk" türünden hatalar.
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request));
+  //
+  // AYNI SORUN .js dosyaları (i18n.js, ui.js, pwa-install.js) için de geçerli — bunlar da
+  // HTML kadar "uygulama mantığı", "gerçek statik varlık" değil (ikon/manifest'in aksine).
+  // Önceden bunlar da önbelleğe yazılıyordu ve bir güncelleme sonrası bazı cihazlarda eski
+  // çeviri/kod kalıntısı göstermeye devam ediyordu (ör. yeni eklenen bir çeviri anahtarının
+  // hiç görünmemesi). Bu yüzden .js istekleri de navigasyon gibi her zaman doğrudan ağdan,
+  // tarayıcının kendi HTTP önbelleğini de atlayarak (cache:'no-store') alınır — hiçbir zaman
+  // Cache Storage'a yazılmaz, çevrimdışıyken de düşülecek bir yedek kopyası olmaz (bu araç
+  // zaten çevrimdışı anlamlı çalışmıyor, bu kaybın bedeli yok).
+  const isAppScript = e.request.destination === 'script' || url.pathname.endsWith('.js');
+  if (e.request.mode === 'navigate' || isAppScript) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }));
     return;
   }
 
