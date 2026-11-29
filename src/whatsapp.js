@@ -563,4 +563,4 @@ function getConn(customerId) {
   return connections[customerId]?.socket || null;
 }
 
-module.exports = { startConnection, sendMessage, sendChatMessage, buildAudioContent, disconnectCustomer, getStatus, getConn, waEvents, restoreConnections, normalizePhone, repairLidData };
+module.exports = { startConnection, sendMessage, sendChatMessage, buildAudioContent, disconnectCustomer, getStatus, getConn, waEvents, restoreConnections, normalizePhone, repairLidData, saveMediaBuffer };

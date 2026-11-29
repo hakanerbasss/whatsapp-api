@@ -135,7 +135,7 @@ function createTables() {
     CREATE TABLE IF NOT EXISTS archived_chats (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, archived_at TEXT DEFAULT (datetime('now')), PRIMARY KEY(customer_id, contact_phone));
     CREATE TABLE IF NOT EXISTS push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_username TEXT, action TEXT NOT NULL, target TEXT, details TEXT, ip TEXT, created_at TEXT DEFAULT (datetime('now')));
-    CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS message_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', media_path TEXT, media_mimetype TEXT, media_type TEXT, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS auto_reply_log (customer_id INTEGER NOT NULL, contact_phone TEXT NOT NULL, sent_at TEXT NOT NULL, PRIMARY KEY(customer_id, contact_phone));
     CREATE TABLE IF NOT EXISTS changelog (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL DEFAULT 'manual', commit_sha TEXT, commit_url TEXT, title_tr TEXT, title_en TEXT, title_zh TEXT, body_tr TEXT, body_en TEXT, body_zh TEXT, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS admin_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, type TEXT NOT NULL DEFAULT 'other', message TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now')));
@@ -191,6 +191,13 @@ function migrate() {
     { table: 'changelog', column: 'body_tr', ddl: 'ALTER TABLE changelog ADD COLUMN body_tr TEXT' },
     { table: 'changelog', column: 'body_en', ddl: 'ALTER TABLE changelog ADD COLUMN body_en TEXT' },
     { table: 'changelog', column: 'body_zh', ddl: 'ALTER TABLE changelog ADD COLUMN body_zh TEXT' },
+    // Görüntü/video şablonları — şablon artık isteğe bağlı bir medya dosyası (data/media/
+    // <customerId>/... altında, mesajlardakiyle aynı konvansiyon) taşıyabilir. body hâlâ NOT
+    // NULL olabilir (eski kurulumlarda) ama bu artık sorun değil — medya-only şablonlarda
+    // her zaman boş string '' gönderiyoruz (NULL değil), NOT NULL'ı hiç ihlal etmiyor.
+    { table: 'message_templates', column: 'media_path', ddl: 'ALTER TABLE message_templates ADD COLUMN media_path TEXT' },
+    { table: 'message_templates', column: 'media_mimetype', ddl: 'ALTER TABLE message_templates ADD COLUMN media_mimetype TEXT' },
+    { table: 'message_templates', column: 'media_type', ddl: 'ALTER TABLE message_templates ADD COLUMN media_type TEXT' },
   ];
   for (const m of columnAdditions) {
     const existing = all(`PRAGMA table_info(${m.table})`).map(c => c.name);
@@ -529,8 +536,13 @@ function getAuditLog({ limit = 100, offset = 0 } = {}) {
 }
 
 // ── MESAJ ŞABLONLARI ─────────────────────────────────────────────
-function createTemplate(customerId, name, body) {
-  run('INSERT INTO message_templates (customer_id,name,body) VALUES (?,?,?)', [customerId, name, body]);
+// media: null (düz metin şablonu) ya da {path, mimetype, type} (type: 'image'|'video') —
+// path yalnızca dosya adı (mesajlardaki media_path konvansiyonuyla aynı, data/media/
+// <customerId>/ altında saklanır, sunucuda zaten var olan /api/chat/media/:filename ile
+// sunulur — ayrı bir uç nokta gerekmiyor çünkü aynı müşteri klasörü).
+function createTemplate(customerId, name, body, media) {
+  run('INSERT INTO message_templates (customer_id,name,body,media_path,media_mimetype,media_type) VALUES (?,?,?,?,?,?)',
+    [customerId, name, body || '', media?.path || null, media?.mimetype || null, media?.type || null]);
   return get('SELECT * FROM message_templates WHERE id = last_insert_rowid()');
 }
 function getTemplates(customerId) {
@@ -539,8 +551,11 @@ function getTemplates(customerId) {
 function getTemplate(id, customerId) {
   return get('SELECT * FROM message_templates WHERE id=? AND customer_id=?', [id, customerId]);
 }
+// data.media_path/media_mimetype/media_type: undefined ise medya DEĞİŞMEZ (çağıran önce
+// getTemplate ile mevcut değerleri okuyup aynen geri geçmeli), null ise medya kaldırılır.
 function updateTemplate(id, customerId, data) {
-  run('UPDATE message_templates SET name=?, body=? WHERE id=? AND customer_id=?', [data.name, data.body, id, customerId]);
+  run('UPDATE message_templates SET name=?, body=?, media_path=?, media_mimetype=?, media_type=? WHERE id=? AND customer_id=?',
+    [data.name, data.body || '', data.media_path ?? null, data.media_mimetype ?? null, data.media_type ?? null, id, customerId]);
 }
 function deleteTemplate(id, customerId) {
   run('DELETE FROM message_templates WHERE id=? AND customer_id=?', [id, customerId]);

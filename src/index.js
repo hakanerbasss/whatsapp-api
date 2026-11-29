@@ -1404,24 +1404,62 @@ app.get('/api/templates', customerAuth, (req, res) => {
   res.json({ ok: true, templates: db.getTemplates(req.customer.id) });
 });
 
-app.post('/api/templates', customerAuth, (req, res) => {
+// Şablonlar artık isteğe bağlı bir görüntü/video taşıyabilir — bu yüzden multipart/form-data
+// kabul ediyor (dosya yoksa da multer sorunsuz çalışır, req.file undefined kalır). Ad her
+// zaman zorunlu; mesaj metni VEYA medya ikisinden en az biri olmalı (yalnızca görsel, yalnızca
+// altyazı, ya da ikisi birden olabilir).
+function templateMediaTypeFromMime(mimetype) {
+  return (mimetype || '').startsWith('video/') ? 'video' : 'image';
+}
+
+app.post('/api/templates', customerAuth, upload.single('file'), (req, res) => {
   const name = (req.body.name || '').toString().trim();
   const body = (req.body.body || '').toString().trim();
-  if (!name || !body) return res.status(400).json({ error: 'Ad ve mesaj metni gerekli' });
-  res.json({ ok: true, template: db.createTemplate(req.customer.id, name, body) });
+  if (!name) { if (req.file) fs.unlinkSync(req.file.path); return res.status(400).json({ error: 'Ad gerekli' }); }
+  if (!body && !req.file) return res.status(400).json({ error: 'Mesaj metni ya da görsel/video gerekli' });
+  let media = null;
+  if (req.file) {
+    const buffer = fs.readFileSync(req.file.path);
+    fs.unlinkSync(req.file.path);
+    const filename = wa.saveMediaBuffer(req.customer.id, buffer, req.file.mimetype, req.file.originalname);
+    media = { path: filename, mimetype: req.file.mimetype, type: templateMediaTypeFromMime(req.file.mimetype) };
+  }
+  res.json({ ok: true, template: db.createTemplate(req.customer.id, name, body, media) });
 });
 
-app.put('/api/templates/:id', customerAuth, (req, res) => {
+app.put('/api/templates/:id', customerAuth, upload.single('file'), (req, res) => {
   const existing = db.getTemplate(req.params.id, req.customer.id);
-  if (!existing) return res.status(404).json({ error: 'Şablon bulunamadı' });
+  if (!existing) { if (req.file) fs.unlinkSync(req.file.path); return res.status(404).json({ error: 'Şablon bulunamadı' }); }
   const name = (req.body.name || '').toString().trim();
   const body = (req.body.body || '').toString().trim();
-  if (!name || !body) return res.status(400).json({ error: 'Ad ve mesaj metni gerekli' });
-  db.updateTemplate(req.params.id, req.customer.id, { name, body });
+  if (!name) { if (req.file) fs.unlinkSync(req.file.path); return res.status(400).json({ error: 'Ad gerekli' }); }
+
+  const removeMedia = req.body.remove_media === 'true' || req.body.remove_media === '1';
+  let media_path = existing.media_path, media_mimetype = existing.media_mimetype, media_type = existing.media_type;
+  const oldMediaFull = existing.media_path ? path.join(__dirname, '../data/media', String(req.customer.id), existing.media_path) : null;
+
+  if (req.file) {
+    const buffer = fs.readFileSync(req.file.path);
+    fs.unlinkSync(req.file.path);
+    media_path = wa.saveMediaBuffer(req.customer.id, buffer, req.file.mimetype, req.file.originalname);
+    media_mimetype = req.file.mimetype;
+    media_type = templateMediaTypeFromMime(req.file.mimetype);
+    if (oldMediaFull) { try { fs.unlinkSync(oldMediaFull); } catch (e) {} }
+  } else if (removeMedia) {
+    media_path = null; media_mimetype = null; media_type = null;
+    if (oldMediaFull) { try { fs.unlinkSync(oldMediaFull); } catch (e) {} }
+  }
+
+  if (!body && !media_path) return res.status(400).json({ error: 'Mesaj metni ya da görsel/video gerekli' });
+  db.updateTemplate(req.params.id, req.customer.id, { name, body, media_path, media_mimetype, media_type });
   res.json({ ok: true });
 });
 
 app.delete('/api/templates/:id', customerAuth, (req, res) => {
+  const existing = db.getTemplate(req.params.id, req.customer.id);
+  if (existing?.media_path) {
+    try { fs.unlinkSync(path.join(__dirname, '../data/media', String(req.customer.id), existing.media_path)); } catch (e) {}
+  }
   db.deleteTemplate(req.params.id, req.customer.id);
   res.json({ ok: true });
 });
