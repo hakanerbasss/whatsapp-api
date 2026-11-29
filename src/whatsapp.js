@@ -23,8 +23,18 @@ waEvents.setMaxListeners(100);
 
 // Gelen (WA JID) ve giden (kullanıcının yazdığı) numarayı aynı anahtara indirger —
 // sohbet geçmişi gelen/giden mesajları aynı contact_phone altında eşleştirsin diye.
+//
+// ÖNEMLİ: WhatsApp JID'leri "numara:cihazNo@sunucu" biçiminde de gelebilir (ör. gönderen
+// bağlı/ikincil bir cihazdan — WhatsApp Web/masaüstü vb. — yazıyorsa:
+// "905461427866:0@s.whatsapp.net"). ":cihazNo" kısmı telefon numarasının PARÇASI DEĞİLDİR.
+// Önceden burada doğrudan \D (rakam olmayan her şeyi) temizleniyordu — bu da ":" işaretini
+// silip cihaz numarasını telefon numarasının sonuna yapıştırıyor, geçersiz/var olmayan bir
+// numara üretiyordu (ör. 12 haneli gerçek numara + fazladan "0" = 13 hane). Sonuç: bu numaraya
+// gönderilen mesajlar (otomatik yanıt dahil) sessizce "gönderildi" sayılıyor ama hiçbir yere
+// ulaşmıyordu. Burada önce "@" ve ":" sonrasını atıyoruz, numara yalnız kalıyor.
 function normalizePhone(num) {
-  let jid = (num || '').toString().replace(/\D/g, '');
+  let raw = (num || '').toString().split('@')[0].split(':')[0];
+  let jid = raw.replace(/\D/g, '');
   if (jid.startsWith('0')) jid = '90' + jid.slice(1);
   return jid;
 }
