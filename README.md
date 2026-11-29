@@ -78,6 +78,17 @@ cd ~/whatsapp-api && node reset-password.js
 pm2 start whatsapp-api
 ```
 
+## Commit mesajları — doğrudan "Yenilikler" paneline gider
+
+`main`'e atılan her commit, saatte bir (ve sunucu her açıldığında 20 saniye sonra bir kez) `src/githubSync.js` tarafından çekilip **hiçbir ek işlem yapılmadan, tüm kurulu müşterilerin "Yenilikler" paneline otomatik olarak** eklenir (bkz. "Güncelleme"). Commit mesajının **ilk satırı başlık**, varsa boş satırdan sonraki ilk paragraf **açıklama** olarak kullanılır (400 karaktere kırpılır).
+
+Bu yüzden `main`'e atılan her commit'in ilk satırı:
+
+- Müşteriye hitap eden, sade, Türkçe bir cümle olmalı — dosya adı, fonksiyon adı, "fix:"/"feat:" gibi commit jargonu **değil**. Müşteri bunu okuyacak.
+  - ✅ `Mesaj şablonlarına görsel ve video ekleme desteği geldi`
+  - ❌ `fix: templateMediaUrl() içinde eksik x-api-token`
+- Yalnızca iç/teknik bir düzeltmeyse (müşterinin fark etmeyeceği bir hata ayıklama, test betiği, dokümantasyon vb.) ilk satırı yine de sade tutun — commit'in "Yenilikler" panelinde görünmemesi için bir mekanizma yok, her `main` commit'i görünür.
+
 ## Ne yapmaz
 
 Bu bir bilgilendirme/otomasyon aracıdır; WhatsApp'ın resmî bir ürünü değildir, resmî API'si yerine geçmez. Kendi sorumluluğunuzda, kendi sunucunuzda çalışır — veriler yalnızca sizin sunucunuzda tutulur.
