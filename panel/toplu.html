@@ -253,7 +253,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
         </div>
 
         <div class="field" style="margin-top:10px">
-          <label data-i18n="tp.img.caption_label">Caption (optional)</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <label style="margin:0" data-i18n="tp.img.caption_label">Caption (optional)</label>
+            <button type="button" onclick="openTemplates()" style="font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--accent2);background:rgba(0,212,255,.08);color:var(--accent2);cursor:pointer;display:inline-flex;align-items:center;gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg> <span data-i18n="tp.msg.templates_btn">Templates</span></button>
+          </div>
           <input type="text" id="img-caption" data-i18n-ph="tp.img.caption_ph" placeholder="Image caption...">
         </div>
       </div>
@@ -270,7 +273,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
           <div id="vid-preview" style="margin-top:8px"></div>
         </div>
         <div class="field">
-          <label data-i18n="tp.vid.caption_label">Caption (optional)</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <label style="margin:0" data-i18n="tp.vid.caption_label">Caption (optional)</label>
+            <button type="button" onclick="openTemplates()" style="font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--accent2);background:rgba(0,212,255,.08);color:var(--accent2);cursor:pointer;display:inline-flex;align-items:center;gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg> <span data-i18n="tp.msg.templates_btn">Templates</span></button>
+          </div>
           <input type="text" id="vid-caption" data-i18n-ph="tp.vid.caption_ph" placeholder="Video caption...">
         </div>
       </div>
@@ -597,7 +603,7 @@ async function searchLocation() {
   if (q.length < 3) { resEl.style.display = 'none'; return; }
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&accept-language=${i18nGetLang()}`);
-    const results = await r.json();
+    const results = await safeJson(r);
     if (!results.length) { resEl.style.display = 'none'; return; }
     resEl.style.display = 'block';
     resEl.innerHTML = results.map(res => `
@@ -663,7 +669,7 @@ async function loginWithToken() {
   const token = document.getElementById('login-token').value.trim();
   if (!token) return;
   const r = await fetch('/api/status', { headers: { 'x-api-token': token } });
-  const data = await r.json();
+  const data = await safeJson(r);
   if (data.error) { document.getElementById('login-err').textContent = t('tp.login.invalid_token'); return; }
   currentToken = token;
   localStorage.setItem('wa_customer_token', token);
@@ -679,7 +685,7 @@ async function loginWithToken() {
 
 async function checkWaStatus() {
   const r = await fetch('/api/status', { headers: { 'x-api-token': currentToken } });
-  const data = await r.json();
+  const data = await safeJson(r);
   const el = document.getElementById('header-info');
   if (data.wa_status === 'connected') {
     el.innerHTML = `<span style="color:var(--accent)">🟢 ${data.wa_number || t('tp.header.connected_fallback')}</span>`;
@@ -835,8 +841,47 @@ function setType(type, el) {
   ['text','image','video','document','audio','location'].forEach(t => {
     document.getElementById('type-' + t).style.display = t === type ? 'block' : 'none';
   });
-  selectedFile = null;
+  resetMediaSelectionState();
   if (type === 'location') setTimeout(initLeaflet, 150);
+}
+
+// Önceden yalnızca selectedFile değişkeni sıfırlanıyordu — önizleme görseli (ör. seçili
+// fotoğrafın küçük resmi), "has-file" işaretli yükleme kutusu ve native <input type="file">
+// elemanının kendi değeri olduğu gibi kalıyordu. Sonuç: bir tipten çıkıp geri dönüldüğünde
+// eski dosya hâlâ "seçili" görünüyordu (önizleme orada duruyordu) ama selectedFile null
+// olduğu için "Gönder"e basınca "dosya seçilmedi" hatası alınıyordu — görünenle gerçek durum
+// çelişiyordu. Artık tip her değiştiğinde TÜM medya tiplerinin durumu (dosya, önizleme,
+// kamera/ses blob'ları) tamamen sıfırlanıyor; kullanıcı her zaman o an gerçekten seçili olanı
+// görür.
+function resetMediaSelectionState() {
+  selectedFile = null;
+  camBlob = null;
+  audioFileBlob = null;
+  audioFileName = '';
+  audioRecordBlob = null;
+
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+
+  ['img', 'vid', 'doc'].forEach(prefix => {
+    const input = document.getElementById(prefix + '-file');
+    if (input) input.value = '';
+    const preview = document.getElementById(prefix + '-preview');
+    if (preview) preview.innerHTML = '';
+    const area = document.getElementById(prefix + '-upload-area');
+    if (area) area.classList.remove('has-file');
+  });
+
+  const audioInput = document.getElementById('audio-file');
+  if (audioInput) audioInput.value = '';
+  const audioPreview = document.getElementById('audio-file-preview');
+  if (audioPreview) audioPreview.innerHTML = '';
+  const audioArea = document.getElementById('audio-upload-area');
+  if (audioArea) audioArea.classList.remove('has-file');
+
+  const camPreview = document.getElementById('cam-preview');
+  if (camPreview) camPreview.innerHTML = '';
+  const camVideo = document.getElementById('cam-video');
+  if (camVideo) camVideo.style.display = 'none';
 }
 
 function setTypeButtonsLocked(locked) {
@@ -860,6 +905,16 @@ function onFileSelect(prefix) {
   } else {
     preview.innerHTML = `<div style="font-size:12px;color:var(--accent)">✅ ${file.name} (${(file.size/1024).toFixed(0)}KB)</div>`;
   }
+}
+
+// Sunucu beklenmedik bir şekilde JSON olmayan bir yanıt döndürürse (ör. bir ara sunucunun
+// kendi HTML hata sayfası, kopan bir bağlantı, zaman aşımı) r.json() bir SyntaxError fırlatır
+// ("Unexpected token '<', ..." gibi) — bu, özellikle toplu gönderim ilerleme günlüğünde
+// kullanıcıya olduğu gibi gösteriliyordu, hiçbir anlam ifade etmiyordu. Artık bu durumda
+// anlaşılır bir hata mesajına dönüştürülüyor.
+async function safeJson(r) {
+  try { return await r.json(); }
+  catch (e) { return { ok: false, error: t('tp.unexpected_response', { status: r.status }) }; }
 }
 
 // ── REHBER (sunucuda saklanır — Sohbet ekranıyla ortak) ──────────
@@ -1258,7 +1313,7 @@ async function startSending() {
           headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
           body: JSON.stringify({ to: contact.phone, message: text })
         });
-        const data = await r.json();
+        const data = await safeJson(r);
         if (!data.ok) throw new Error(data.error);
       } else if (msgType === 'audio') {
         if (audioMode === 'url') {
@@ -1269,7 +1324,7 @@ async function startSending() {
             headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
             body: JSON.stringify({ to: contact.phone, url })
           });
-          const data = await r.json();
+          const data = await safeJson(r);
           if (!data.ok) throw new Error(data.error);
         } else {
           const blob = audioMode === 'file' ? audioFileBlob : audioRecordBlob;
@@ -1285,7 +1340,7 @@ async function startSending() {
             headers: { 'x-api-token': currentToken },
             body: fd
           });
-          const data = await r.json();
+          const data = await safeJson(r);
           if (!data.ok) throw new Error(data.error);
         }
       } else if (msgType === 'location') {
@@ -1302,7 +1357,7 @@ async function startSending() {
           headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
           body: JSON.stringify(body)
         });
-        const data = await r.json();
+        const data = await safeJson(r);
         if (!data.ok) throw new Error(data.error);
       } else {
         const fileBlob = (msgType === 'image' && imgMode === 'camera') ? camBlob : selectedFile;
@@ -1317,7 +1372,7 @@ async function startSending() {
           headers: { 'x-api-token': currentToken },
           body: fd
         });
-        const data = await r.json();
+        const data = await safeJson(r);
         if (!data.ok) throw new Error(data.error);
       }
 
@@ -1429,7 +1484,7 @@ async function scheduleSending() {
     const isEdit = !!editingJobId;
     const url = isEdit ? '/api/bulk/scheduled/' + editingJobId : '/api/bulk/schedule';
     const r = await fetch(url, { method: isEdit ? 'PUT' : 'POST', headers: { 'x-api-token': currentToken }, body: fd });
-    const data = await r.json();
+    const data = await safeJson(r);
     if (!data.ok) throw new Error(data.error);
     if (isEdit) {
       uiToast(t('tp.schedule.updated_ok'), 'ok');
@@ -1468,7 +1523,7 @@ function recurrenceLabel(r) {
 async function loadScheduledJobs() {
   try {
     const r = await fetch('/api/bulk/scheduled', { headers: { 'x-api-token': currentToken } });
-    const data = await r.json();
+    const data = await safeJson(r);
     if (!data.ok) return;
     renderScheduledJobs(data.jobs);
     renderCampaignAnalytics(data.jobs);
@@ -1578,7 +1633,7 @@ async function cancelScheduledJob(id, isRecurring) {
   if (!await uiConfirm(msg, { danger: true, confirmLabel: isRecurring ? t('tp.scheduled.stop_btn') : t('tp.scheduled.cancel_btn') })) return;
   try {
     const r = await fetch('/api/bulk/scheduled/' + id, { method: 'DELETE', headers: { 'x-api-token': currentToken } });
-    const data = await r.json();
+    const data = await safeJson(r);
     if (!data.ok) throw new Error(data.error);
     loadScheduledJobs();
   } catch (e) {
@@ -1596,7 +1651,7 @@ async function showJobDetails(id) {
   let job;
   try {
     const r = await fetch('/api/bulk/scheduled/' + id, { headers: { 'x-api-token': currentToken } });
-    const data = await r.json();
+    const data = await safeJson(r);
     if (!data.ok) throw new Error(data.error);
     job = data.job;
   } catch (e) { uiToast(e.message || t('tp.details.not_found'), 'err'); return; }
@@ -1655,7 +1710,7 @@ async function openTemplates() {
 
 async function renderTemplateList(bodyEl) {
   const r = await fetch('/api/templates', { headers: { 'x-api-token': currentToken } });
-  const data = await r.json();
+  const data = await safeJson(r);
   const templates = data.templates || [];
 
   const rows = templates.map(tpl => `
@@ -1674,18 +1729,27 @@ async function renderTemplateList(bodyEl) {
     <button class="btn btn-green btn-full" style="margin-top:8px" onclick="saveCurrentAsTemplate()">${t('tp.templates.save_current_btn')}</button>`;
 }
 
+// Şablonlar yalnızca metin tipinde kullanılabiliyordu — foto/video altyazısı da düz metin
+// olduğu için artık o an hangi tip seçiliyse (metin gövdesi ya da foto/video altyazısı) oraya
+// yazılıyor.
+function activeMessageFieldId() {
+  if (msgType === 'image') return 'img-caption';
+  if (msgType === 'video') return 'vid-caption';
+  return 'msg-text';
+}
+
 async function useTemplate(id) {
   const r = await fetch('/api/templates', { headers: { 'x-api-token': currentToken } });
-  const data = await r.json();
+  const data = await safeJson(r);
   const tpl = (data.templates || []).find(x => x.id === id);
   if (!tpl) return;
-  document.getElementById('msg-text').value = tpl.body;
+  document.getElementById(activeMessageFieldId()).value = tpl.body;
   document.querySelector('.ui-modal-backdrop')?.remove();
   uiToast(t('tp.templates.filled_toast'), 'ok');
 }
 
 async function saveCurrentAsTemplate() {
-  const body = document.getElementById('msg-text').value.trim();
+  const body = document.getElementById(activeMessageFieldId()).value.trim();
   if (!body) { uiToast(t('tp.templates.write_first'), 'err'); return; }
   const name = await uiPrompt(t('tp.templates.name_prompt'));
   if (!name) return;
@@ -1693,7 +1757,7 @@ async function saveCurrentAsTemplate() {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
     body: JSON.stringify({ name, body })
   });
-  const data = await r.json();
+  const data = await safeJson(r);
   if (!data.ok) { uiToast(t('tp.templates.save_failed', { msg: data.error }), 'err'); return; }
   uiToast(t('tp.templates.saved_ok'), 'ok');
   const list = document.getElementById('tpl-list')?.closest('.ui-sheet-body');
@@ -1702,7 +1766,7 @@ async function saveCurrentAsTemplate() {
 
 async function editTemplatePrompt(id, currentName) {
   const r = await fetch('/api/templates', { headers: { 'x-api-token': currentToken } });
-  const data = await r.json();
+  const data = await safeJson(r);
   const tpl = (data.templates || []).find(x => x.id === id);
   if (!tpl) return;
 
@@ -1721,7 +1785,7 @@ async function submitTemplateEdit(id) {
     method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
     body: JSON.stringify({ name, body })
   });
-  const data = await r.json();
+  const data = await safeJson(r);
   if (!data.ok) { uiToast(t('tp.templates.save_failed', { msg: data.error }), 'err'); return; }
   document.querySelectorAll('.ui-modal-backdrop').forEach(el => el.remove());
   uiToast(t('tp.templates.updated_ok'), 'ok');
