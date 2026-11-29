@@ -417,6 +417,12 @@ function toggleAccordion(id) {
   const body = document.getElementById(id);
   const arrow = document.getElementById('arrow-' + id);
   const isOpen = body.classList.contains('open');
+  // Sabit bir max-height (ör. 2000px) içerik büyüdükçe (ör. API dokümantasyonuna yeni
+  // endpoint eklenince) içeriği sessizce kırpar — bunun yerine her açılışta gerçek
+  // yüksekliği (scrollHeight) ölçüp onu kullanıyoruz, böylece içerik ne kadar büyürse
+  // büyüsün asla kırpılmaz.
+  if (!isOpen) body.style.maxHeight = body.scrollHeight + 'px';
+  else body.style.maxHeight = '';
   body.classList.toggle('open', !isOpen);
   if (arrow) arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
 }
