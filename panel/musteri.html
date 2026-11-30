@@ -251,6 +251,84 @@ body{background:radial-gradient(ellipse at 50% -180px,rgba(39,217,135,.15),trans
 .bn-item{min-height:54px}
 @media(max-width:390px){.quick-panel{padding:13px}.quick-action{min-height:82px;padding:10px}.quick-action>span:nth-child(2){font-size:12px}}
 
+
+/* ===== Reference design v2: complete mobile dashboard composition ===== */
+:root{--bg:#020d0c;--surface:#071714;--card:#071b18;--border:rgba(65,255,190,.22);--accent:#18e99a;--accent2:#13cbdc;--muted:#9aafb1;--text:#f2fffb}
+[data-theme="light"]{--bg:#edf7f3;--surface:#fff;--card:#fff;--border:#d5e9e1;--accent:#0bb875;--accent2:#078da5;--muted:#607873;--text:#10231e}
+body{background:radial-gradient(ellipse at 50% -10%,rgba(0,255,160,.16),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(0,190,150,.08),transparent 40%),var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#dashboard .wrap{max-width:720px;padding:8px 16px calc(112px + env(safe-area-inset-bottom))}
+#dashboard .top-bar{max-width:720px;padding:10px 18px 0;gap:9px}
+#dashboard .icon-btn{width:44px;height:44px;border-radius:50%;background:rgba(7,28,24,.72);border:1px solid var(--border);color:#d4e9e2}
+#dashboard .hdr{border:0;background:transparent;margin:2px 0 18px;padding:10px 2px 8px;gap:14px}
+#dashboard .hdr-icon{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,#00ed9a,#087a57);color:#03251a;box-shadow:0 0 26px rgba(0,255,160,.28)}
+#dashboard .hdr-icon svg{width:36px;height:36px}
+#dashboard .hdr-info:before{content:"WhatsApp API";display:block;font-size:20px;font-weight:850;letter-spacing:-.5px;color:var(--text);margin-bottom:2px}
+#dashboard .hdr-name{font-size:14px;color:var(--muted);font-weight:600}
+#dashboard .hdr-plan{margin-top:5px}
+#dashboard .quick-panel{order:3;padding:0;margin:16px 0 18px;border:0;background:none}
+#dashboard .quick-heading{display:none}
+#dashboard .quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#dashboard .quick-action{min-height:112px;padding:12px 7px;align-items:center;text-align:center;justify-content:center;gap:7px;border-radius:19px;border-color:var(--border);background:linear-gradient(155deg,rgba(12,50,43,.8),rgba(5,18,18,.96));box-shadow:inset 0 1px rgba(255,255,255,.04),0 8px 22px rgba(0,0,0,.18)}
+[data-theme="light"] #dashboard .quick-action{background:linear-gradient(155deg,#fff,#eaf6f0)}
+#dashboard .quick-symbol{width:42px;height:42px;border-radius:13px;background:transparent;color:var(--accent);font-size:28px;margin:0}
+#dashboard .quick-action>span:nth-child(2){font-size:12px;line-height:1.35;font-weight:700}
+#dashboard .quick-action small{display:none}
+#dashboard .quick-primary{background:linear-gradient(155deg,rgba(0,210,140,.12),rgba(5,18,18,.96))}
+#dashboard .dashboard-hero{order:2;border:1px solid rgba(31,235,165,.42);border-radius:27px;padding:18px 16px 16px;margin:4px 0 0;background:linear-gradient(130deg,rgba(0,255,160,.14),rgba(0,28,25,.88) 45%,rgba(0,15,17,.96));box-shadow:0 12px 38px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.07);position:relative;overflow:hidden}
+#dashboard .dashboard-hero:after{content:"";position:absolute;inset:auto -30px -90px auto;width:230px;height:180px;border-radius:50%;background:rgba(0,255,160,.12);filter:blur(38px);pointer-events:none}
+#dashboard .connection-card{padding:0;margin:0;border:0;background:none;box-shadow:none;position:relative;z-index:1}
+#dashboard .connection-card>.card-title{display:none}
+#dashboard .hero-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,.78fr);align-items:center;gap:13px}
+#dashboard .hero-status{display:flex;align-items:center;gap:12px;min-width:0}
+#dashboard .hero-wa-mark{width:clamp(78px,22vw,128px);height:clamp(78px,22vw,128px);flex-shrink:0;border-radius:50%;display:grid;place-items:center;color:#00f3a0;border:8px solid rgba(0,255,160,.9);box-shadow:0 0 0 7px rgba(0,255,160,.09),0 0 30px rgba(0,255,160,.22);font-size:clamp(40px,11vw,62px);font-weight:800}
+#dashboard .hero-status-copy{min-width:0}
+#dashboard .hero-status-copy:before{content:"●  Bağlantı Durumu";display:inline-block;color:#68e9b7;background:rgba(0,220,145,.12);border:1px solid rgba(0,220,145,.24);border-radius:30px;padding:7px 10px;font-size:10px;font-weight:750;white-space:nowrap;margin-bottom:9px}
+#dashboard #wa-badge{display:block;background:none;border:0;padding:0;margin:0 0 5px;font-size:clamp(19px,5vw,29px);font-weight:850;color:#f0fff9;white-space:nowrap}
+#dashboard #wa-number{display:block;margin:0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+#dashboard .stats{display:flex;flex-direction:column;gap:10px;margin:0;padding-left:13px;border-left:1px solid rgba(119,185,164,.28)}
+#dashboard .stat{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;text-align:left;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#dashboard .stat:before{grid-row:1/3;grid-column:1;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(0,225,155,.12);color:var(--accent);font-size:17px}
+#dashboard .stat:nth-child(1):before{content:"●"}
+#dashboard .stat:nth-child(2):before{content:"➤";color:var(--accent2)}
+#dashboard .stat:nth-child(3):before{content:"◷"}
+#dashboard .stat-num{grid-column:2;grid-row:1;font-size:22px;line-height:1.05;letter-spacing:-.5px}
+#dashboard .stat-label{grid-column:2;grid-row:2;font-size:10px;line-height:1.25;margin-top:2px}
+#dashboard #wa-connect-area{margin-top:18px;position:relative;z-index:1}
+#dashboard #wa-connect-area>div:first-child{gap:10px!important;margin-bottom:0!important}
+#dashboard .btn-wa{min-height:56px;border-radius:15px;background:rgba(0,220,145,.10);border:1px solid rgba(0,220,145,.32);font-size:12px;line-height:1.3;padding:10px 8px}
+#dashboard .usage-card{display:none}
+#dashboard .plan-feature{order:4}
+#dashboard #plan-card-container{order:4;margin:0 0 15px}
+#dashboard #plan-card-container>div{border-radius:25px!important;border:1px solid rgba(0,238,159,.32)!important;background:linear-gradient(140deg,rgba(0,255,160,.12),rgba(4,24,22,.96) 58%)!important;box-shadow:0 12px 28px rgba(0,0,0,.18)!important;padding:20px!important}
+#dashboard .notification-card{order:5;border-radius:22px;background:linear-gradient(120deg,rgba(0,175,255,.07),transparent 65%),var(--card);border:1px solid var(--border);padding:17px 18px}
+#dashboard .notification-card .card-title{display:none}
+#dashboard .notification-card .notif-heading{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:750;margin-bottom:4px}
+#dashboard .notification-card .notif-heading:before{content:"♟";font-size:25px;color:#23aaff}
+#dashboard #push-toggle-btn{width:54px!important;height:30px!important;min-height:30px!important;border-radius:30px!important;border:0!important;background:var(--accent)!important;color:transparent!important;position:absolute;right:18px;top:17px;padding:0!important;font-size:0!important}
+#dashboard #push-toggle-btn:after{content:"";position:absolute;width:23px;height:23px;border-radius:50%;background:#fff;right:3px;top:3px;box-shadow:0 1px 4px #0005}
+#dashboard .bottom-nav{max-width:720px;left:50%;right:auto;width:calc(100% - 28px);transform:translateX(-50%);border:1px solid rgba(65,255,190,.25);border-radius:23px 23px 0 0;background:rgba(4,20,18,.96);backdrop-filter:blur(18px);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px rgba(0,0,0,.28)}
+[data-theme="light"] #dashboard .bottom-nav{background:rgba(255,255,255,.96)}
+#dashboard .bn-item{min-height:66px;border-radius:17px;font-size:11px}
+#dashboard .bn-item .bn-icon svg{width:24px;height:24px}
+#dashboard .bn-item.active{background:linear-gradient(145deg,rgba(0,255,160,.19),rgba(0,255,160,.04));color:var(--accent);position:relative}
+#dashboard .bn-item.active:after{content:"";position:absolute;bottom:0;left:18%;right:18%;height:3px;border-radius:5px;background:var(--accent)}
+#dashboard .accordion{border-radius:17px}
+@media(max-width:430px){
+ #dashboard .wrap{padding-left:14px;padding-right:14px}
+ #dashboard .dashboard-hero{padding:15px 12px}
+ #dashboard .hero-overview{grid-template-columns:minmax(0,1fr) minmax(102px,.72fr);gap:8px}
+ #dashboard .hero-wa-mark{border-width:6px}
+ #dashboard .stats{padding-left:9px;gap:9px}
+ #dashboard .stat{grid-template-columns:28px 1fr;column-gap:5px}
+ #dashboard .stat:before{width:26px;height:26px;font-size:14px}
+ #dashboard .stat-num{font-size:20px}
+ #dashboard .stat-label{font-size:9px}
+ #dashboard .quick-grid{gap:7px}
+ #dashboard .quick-action{min-height:100px;padding:8px 4px}
+ #dashboard .quick-action>span:nth-child(2){font-size:10px}
+}
+@media(max-width:350px){#dashboard .hero-wa-mark{width:65px;height:65px;font-size:32px}#dashboard .hero-status{gap:8px}#dashboard #wa-badge{font-size:17px}}
+
 </style>
 </head>
 <body>
@@ -602,6 +680,55 @@ body{background:radial-gradient(ellipse at 50% -180px,rgba(39,217,135,.15),trans
     <a id="bn-toplu" href="/toplu" class="bn-item"><span class="bn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span><span data-i18n="m.nav.bulk">Bulk Message</span></a>
   </nav>
 </div>
+
+
+<script>
+/* Arrange existing live dashboard elements into the approved visual composition.
+   Existing IDs and event handlers are retained so API/account behavior stays intact. */
+(function(){
+  const dashboard=document.getElementById('dashboard');
+  if(!dashboard || dashboard.dataset.referenceLayout==='v2') return;
+  const wrap=dashboard.querySelector('.wrap');
+  const quick=wrap&&wrap.querySelector('.quick-panel');
+  const stats=wrap&&wrap.querySelector('.stats');
+  const waArea=wrap&&wrap.querySelector('#wa-connect-area');
+  const waCard=waArea&&waArea.closest('.card');
+  if(!wrap||!quick||!stats||!waCard) return;
+  dashboard.dataset.referenceLayout='v2';
+  const hero=document.createElement('section'); hero.className='dashboard-hero';
+  const overview=document.createElement('div'); overview.className='hero-overview';
+  const status=document.createElement('div'); status.className='hero-status';
+  const mark=document.createElement('div'); mark.className='hero-wa-mark'; mark.setAttribute('aria-hidden','true'); mark.textContent='◉';
+  const copy=document.createElement('div'); copy.className='hero-status-copy';
+  const badge=document.getElementById('wa-badge');
+  if(badge){const row=badge.parentElement;copy.appendChild(row);}
+  const number=document.getElementById('wa-number');
+  if(number && number.parentElement!==copy) copy.appendChild(number);
+  status.append(mark,copy);
+  overview.append(status,stats);
+  waCard.classList.add('connection-card');
+  waCard.querySelector('.card-title')?.remove();
+  waCard.insertBefore(overview,waArea);
+  hero.appendChild(waCard);
+  const usage=wrap.querySelector('#prog-text')?.closest('.card');
+  if(usage){usage.classList.add('usage-card');usage.setAttribute('aria-hidden','true');}
+  const plan=wrap.querySelector('#plan-card-container');
+  if(plan){hero.after(quick);quick.after(plan);}
+  else hero.after(quick);
+  wrap.insertBefore(hero,quick);
+  const notif=[...wrap.querySelectorAll('.card')].find(c=>c.querySelector('#push-toggle-btn'));
+  if(notif){
+    notif.classList.add('notification-card');
+    const title=notif.querySelector('.card-title');
+    if(title){
+      const heading=document.createElement('div');heading.className='notif-heading';
+      heading.textContent=title.textContent.trim();title.replaceWith(heading);
+    }
+    const desc=notif.querySelector('[data-i18n="m.notif.desc"]');
+    if(desc) desc.style.paddingRight='58px';
+  }
+})();
+</script>
 
 <script>
 async function saveWebhook() {
