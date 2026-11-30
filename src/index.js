@@ -66,7 +66,13 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, '../panel')));
+// .js/.html her açılışta sunucuya sorulur (değişmemişse 304 döner) — güncellemeden sonra telefonlarda
+// eski i18n.js/panel kopyası kalıp çeviri anahtarlarının ham görünmesini önler.
+app.use(express.static(path.join(__dirname, '../panel'), {
+  setHeaders: (res, filePath) => {
+    if (/\.(js|html)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 // ── RATE LIMIT ────────────────────────────────────────────────────
 // Token başına: saniyede max 2 istek
