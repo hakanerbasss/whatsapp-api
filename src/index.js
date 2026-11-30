@@ -386,6 +386,7 @@ app.get('/api/admin/settings', adminAuth, (req, res) => {
     backup_enabled:  db.getSetting('backup_enabled') !== '0',
     backup_retention: parseInt(db.getSetting('backup_retention')) || 7,
     notify_admin_requests: adminRequestNotificationsEnabled(),
+    base_url: db.getSetting('base_url') || '',
     admin_push_devices: db.getAdminPushSubscriptions().length,
     packages: JSON.parse(db.getSetting('packages') || JSON.stringify([
       { id: 'basic',     name: 'Basic',     limit: 100,  price: '150₺/ay', desc: 'Küçük işletmeler için' },
@@ -397,7 +398,7 @@ app.get('/api/admin/settings', adminAuth, (req, res) => {
 
 // Ayarları kaydet
 app.post('/api/admin/settings', adminAuth, (req, res) => {
-  const { contact_phone, contact_email, contact_message, cors_origins, backup_enabled, backup_retention, packages, notify_admin_requests } = req.body;
+  const { contact_phone, contact_email, contact_message, cors_origins, backup_enabled, backup_retention, packages, notify_admin_requests, base_url } = req.body;
   if (contact_phone   !== undefined) db.setSetting('contact_phone',   contact_phone);
   if (contact_email   !== undefined) db.setSetting('contact_email',   contact_email);
   if (contact_message !== undefined) db.setSetting('contact_message', contact_message);
@@ -406,6 +407,12 @@ app.post('/api/admin/settings', adminAuth, (req, res) => {
   if (backup_retention !== undefined) db.setSetting('backup_retention', String(parseInt(backup_retention) || 7));
   if (packages        !== undefined) db.setSetting('packages', JSON.stringify(packages));
   if (notify_admin_requests !== undefined) db.setSetting('notify_admin_requests', notify_admin_requests ? '1' : '0');
+  if (base_url !== undefined) {
+    // Paylaşılan tüm linklerin (davet, fiyat listesi, PDF) temeli — boş bırakılırsa panelin açıldığı adres kullanılır.
+    const clean = String(base_url).trim().replace(/\/+$/, '');
+    if (clean && !/^https?:\/\/[^\s]+$/i.test(clean)) return res.status(400).json({ error: 'Adres http:// veya https:// ile başlamalı' });
+    db.setSetting('base_url', clean);
+  }
   logAdminAction(req, 'settings.update', null, { fields: Object.keys(req.body || {}) });
   res.json({ ok: true });
 });
@@ -1234,6 +1241,7 @@ app.get('/api/admin/share', adminAuth, (req, res) => {
     app_url: base + '/kayit',
     price_url: base + '/fiyatlar',
     pdf_url: base + '/api/public/share/pdf',
+    url_warning: /^(\d{1,3}\.){3}\d{1,3}$|^localhost$/i.test(new URL(base).hostname),
     price_text: buildPriceListText(lang),
     pdf: sharePdfInfo(),
     wa_ready: !!getAdminWaConn()
@@ -1886,6 +1894,7 @@ app.get('/api/musteri/dashboard', customerAuthDashboard, (req, res) => {
     token_age_days: tokenAgeDays,
     unread_changelog: Math.max(0, db.getLatestChangelogId() - (c.last_seen_changelog_id || 0)),
     unread_request_replies: db.getUnreadReplyCount(c.id),
+    base_url: getAppBaseUrl(req),
     language: c.language || 'en',
     auto_reply: {
       enabled: !!c.auto_reply_enabled,

@@ -191,6 +191,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <button class="theme-btn" id="pwa-install-btn" data-i18n-title="a.install_app_title" title="Install App" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
+          <button class="theme-btn" onclick="showPage('share')" data-i18n-title="a.top.share" title="Share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>
           <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" data-i18n-title="a.theme_title" title="Change Theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
           <div id="topbar-actions"></div>
         </div>
@@ -826,6 +827,14 @@ async function renderSettings() {
       <div id="settings-result" style="margin-top:10px;font-size:13px"></div>
     </div>
 
+    <!-- Herkese açık adres -->
+    <div class="card">
+      <div class="card-title">${t('a.settings.baseurl_title')}</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">${t('a.settings.baseurl_desc')}</p>
+      <div class="field"><input type="url" id="s-baseurl" value="${escHtml(s.base_url || '')}" placeholder="${t('a.settings.baseurl_ph')}"></div>
+      <button class="btn btn-primary btn-full" onclick="saveBaseUrl()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} ${t('a.save_btn')}</button>
+    </div>
+
     <!-- İstek bildirimleri -->
     <div class="card">
       <div class="card-title">${t('a.settings.notif_title')}</div>
@@ -932,6 +941,11 @@ async function testAdminPush() {
   const r = await apiFetch('/api/admin/push/test', { method: 'POST' });
   if (!r.ok) { uiToast(r.error || 'Error', 'err'); return; }
   uiToast(r.sent > 0 ? t('a.settings.notif_test_ok', { n: r.sent }) : t('a.settings.notif_test_none'), r.sent > 0 ? 'ok' : 'info');
+}
+
+async function saveBaseUrl() {
+  const r = await apiFetch('/api/admin/settings', { method: 'POST', body: JSON.stringify({ base_url: document.getElementById('s-baseurl').value.trim() }) });
+  uiToast(r.ok ? t('a.settings.baseurl_saved') : (r.error || 'Error'), r.ok ? 'ok' : 'err');
 }
 
 async function saveCorsOrigins() {
@@ -1598,6 +1612,7 @@ async function renderShare() {
           ${custList.map(c => `<option value="${escHtml(c.phone)}">${escHtml(c.name)} — ${escHtml(c.phone)}</option>`).join('')}
         </select>
       </div>
+      ${info.url_warning ? `<div style="font-size:12px;color:var(--yellow);background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);border-radius:8px;padding:10px;margin-bottom:12px">${t('a.share.url_warning')} <a href="#" onclick="showPage('settings');return false" style="color:var(--accent2)">${t('a.share.url_warning_btn')}</a></div>` : ''}
       ${info.wa_ready ? '' : `<div style="font-size:12px;color:var(--yellow);background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);border-radius:8px;padding:10px;margin-bottom:12px">${t('a.share.wa_not_ready')}</div>`}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary" id="share-send-btn" ${info.wa_ready ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'} onclick="sendShareWhatsApp()">${t('a.share.send_wa')}</button>

@@ -96,6 +96,7 @@ input:focus{border-color:var(--accent);}
 <div id="dashboard" style="display:none">
   <div class="top-bar">
     <a href="/" class="icon-btn" data-i18n-title="m.top.admin_panel" title="Admin Panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
+    <button class="icon-btn" id="top-share-btn" onclick="topShare()" data-i18n-title="m.top.share" title="Invite a friend"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg></button>
     <button class="icon-btn" id="changelog-btn" onclick="openChangelog()" data-i18n-title="m.top.changelog" title="What's New" style="position:relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg><span id="changelog-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--accent);color:#000;font-size:10px;font-weight:800;border-radius:9px;min-width:17px;height:17px;padding:0 4px;align-items:center;justify-content:center;line-height:17px;text-align:center"></span></button>
     <button class="icon-btn" id="pwa-install-btn" data-i18n-title="m.top.install_app" title="Install App" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
     <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" data-i18n-title="m.top.theme" title="Theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
@@ -1225,7 +1226,17 @@ async function loadRequestHistory() {
 }
 
 // ── DAVET / PAYLAŞ ──────────────────────────────────────────────────
-function inviteUrl() { return location.origin + '/kayit'; }
+// Davet linki sunucudaki "herkese açık adres"ten gelir (IP yerine alan adı); yoksa sayfanın adresi.
+function inviteUrl() { return ((lastDashboardData && lastDashboardData.base_url) || location.origin) + '/kayit'; }
+
+// Üst çubuktaki paylaş butonu: destekleyen cihazda doğrudan paylaşım menüsü, yoksa davet bölümü açılır.
+function topShare() {
+  updateShareMessage();
+  if (navigator.share) { shareInvite(); return; }
+  const body = document.getElementById('acc-share');
+  if (!body.classList.contains('open')) toggleAccordion('acc-share');
+  body.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 function updateShareMessage() {
   const ta = document.getElementById('share-msg');
