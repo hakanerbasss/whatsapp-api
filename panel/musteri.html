@@ -213,6 +213,44 @@ input:focus,select:focus,textarea:focus{
   .hdr{padding:18px 20px;}
 }
 
+
+/* ===== Customer dashboard: approved home-first layout ===== */
+:root{--bg:#080f14;--surface:#101a21;--card:#111e26;--border:#23343d;--accent:#27d987;--accent2:#55c9e8;--muted:#91a2aa}
+[data-theme="light"]{--bg:#f2f6f7;--surface:#fff;--card:#fff;--border:#dce6e8;--accent:#159b59;--accent2:#087fa4;--muted:#687b83}
+body{background:radial-gradient(ellipse at 50% -180px,rgba(39,217,135,.15),transparent 65%),var(--bg)}
+.wrap{max-width:520px;padding-top:8px;padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.top-bar{max-width:520px;padding-top:14px}
+.hdr{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;margin:2px 0 18px;padding:10px 2px 18px}
+.hdr-icon{border-radius:16px;width:50px;height:50px}
+.hdr-name{font-size:21px;letter-spacing:-.5px}
+.quick-panel{padding:16px;margin:0 0 14px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(145deg,rgba(39,217,135,.10),rgba(85,201,232,.035) 75%),var(--card)}
+.quick-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px;font-size:14px;font-weight:800}
+.quick-hint{font-size:10px;font-weight:600;color:var(--muted)}
+.quick-hint:first-letter{color:var(--accent)}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quick-action{min-width:0;min-height:88px;padding:12px;border:1px solid var(--border);border-radius:14px;background:rgba(7,16,21,.42);color:var(--text);text-decoration:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;font:inherit;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}
+[data-theme="light"] .quick-action{background:#f7fafb}
+.quick-action:active{transform:scale(.98)}
+.quick-action:hover{border-color:var(--accent)}
+.quick-action>span:nth-child(2){font-size:13px;font-weight:750}
+.quick-action small{font-size:10px;color:var(--muted)}
+.quick-symbol{display:grid;place-items:center;width:27px;height:27px;margin-bottom:3px;border-radius:9px;background:rgba(39,217,135,.13);color:var(--accent);font-size:16px;font-weight:800}
+.quick-primary{border-color:rgba(39,217,135,.4);background:rgba(39,217,135,.09)}
+.stats{gap:8px;margin-bottom:10px}
+.stat{border-radius:15px;padding:15px 5px;background:var(--card);box-shadow:none}
+.stat-num{font-size:25px}
+.card{border-radius:18px;padding:17px;margin-bottom:12px;box-shadow:none}
+.card-title{letter-spacing:1.2px}
+#dashboard .card:has(#wa-connect-area){border-color:rgba(39,217,135,.32);background:linear-gradient(145deg,rgba(39,217,135,.075),transparent 65%),var(--card)}
+#wa-badge{margin-bottom:4px}
+.btn-wa{border-radius:13px;min-height:58px}
+.accordion{border-radius:15px;box-shadow:none}
+.accordion-header{min-height:56px}
+.bottom-nav{max-width:520px;left:50%;right:auto;width:100%;transform:translateX(-50%);border:1px solid var(--border);border-bottom:0;border-radius:18px 18px 0 0;padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:rgba(12,22,28,.96)}
+[data-theme="light"] .bottom-nav{background:rgba(255,255,255,.97)}
+.bn-item{min-height:54px}
+@media(max-width:390px){.quick-panel{padding:13px}.quick-action{min-height:82px;padding:10px}.quick-action>span:nth-child(2){font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -254,6 +292,17 @@ input:focus,select:focus,textarea:focus{
         <span class="hdr-plan" id="d-plan-badge">—</span>
       </div>
     </div>
+
+    <!-- Quick actions: primary customer tasks -->
+    <section class="quick-panel" aria-label="Quick actions">
+      <div class="quick-heading"><span data-i18n="m.quick.title">Quick actions</span><span class="quick-hint">● <span data-i18n="m.quick.subtitle">Everything you need, one tap away</span></span></div>
+      <div class="quick-grid">
+        <a class="quick-action quick-primary" href="/sohbet"><span class="quick-symbol">↗</span><span data-i18n="m.quick.chat">Send a message</span><small data-i18n="m.quick.chat_hint">Open chats</small></a>
+        <a class="quick-action" href="/toplu"><span class="quick-symbol">➤</span><span data-i18n="m.quick.bulk">Bulk messages</span><small data-i18n="m.quick.bulk_hint">Reach your contacts</small></a>
+        <button class="quick-action" type="button" onclick="startConnect('qr')"><span class="quick-symbol">▦</span><span data-i18n="m.quick.qr">Connect WhatsApp</span><small data-i18n="m.quick.qr_hint">Scan QR code</small></button>
+        <button class="quick-action" type="button" onclick="topShare()"><span class="quick-symbol">♡</span><span data-i18n="m.quick.invite">Invite a friend</span><small data-i18n="m.quick.invite_hint">Share your link</small></button>
+      </div>
+    </section>
 
     <!-- Limit uyarısı -->
     <div id="alert-limit" class="alert-box alert-limit" style="display:none">
