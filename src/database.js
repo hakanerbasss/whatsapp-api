@@ -195,6 +195,16 @@ function migrate() {
     // <customerId>/... altında, mesajlardakiyle aynı konvansiyon) taşıyabilir. body hâlâ NOT
     // NULL olabilir (eski kurulumlarda) ama bu artık sorun değil — medya-only şablonlarda
     // her zaman boş string '' gönderiyoruz (NULL değil), NOT NULL'ı hiç ihlal etmiyor.
+    // İstek takibi: admin görünce 'seen', cevap verince 'replied'. Admin kaydı silince kayıt
+    // fiziksel silinmez (admin_deleted=1) — müşteri kendi istek geçmişinde görmeye devam eder.
+    { table: 'admin_requests', column: 'status', ddl: "ALTER TABLE admin_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'new'" },
+    { table: 'admin_requests', column: 'seen_at', ddl: 'ALTER TABLE admin_requests ADD COLUMN seen_at TEXT' },
+    { table: 'admin_requests', column: 'admin_reply', ddl: 'ALTER TABLE admin_requests ADD COLUMN admin_reply TEXT' },
+    { table: 'admin_requests', column: 'replied_at', ddl: 'ALTER TABLE admin_requests ADD COLUMN replied_at TEXT' },
+    { table: 'admin_requests', column: 'reply_read', ddl: 'ALTER TABLE admin_requests ADD COLUMN reply_read INTEGER NOT NULL DEFAULT 1' },
+    { table: 'admin_requests', column: 'admin_deleted', ddl: 'ALTER TABLE admin_requests ADD COLUMN admin_deleted INTEGER NOT NULL DEFAULT 0' },
+    // Admin cihazlarının push abonelikleri müşteri aboneliklerinden ayrı tutulur.
+    { table: 'push_subscriptions', column: 'is_admin', ddl: 'ALTER TABLE push_subscriptions ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0' },
     { table: 'message_templates', column: 'media_path', ddl: 'ALTER TABLE message_templates ADD COLUMN media_path TEXT' },
     { table: 'message_templates', column: 'media_mimetype', ddl: 'ALTER TABLE message_templates ADD COLUMN media_mimetype TEXT' },
     { table: 'message_templates', column: 'media_type', ddl: 'ALTER TABLE message_templates ADD COLUMN media_type TEXT' },
@@ -509,16 +519,19 @@ function getTotalUnreadCount(customerId) {
 }
 
 // ── PUSH BİLDİRİMLERİ ─────────────────────────────────────────────
-function addPushSubscription(customerId, sub) {
-  run(`INSERT INTO push_subscriptions (customer_id,endpoint,p256dh,auth) VALUES (?,?,?,?)
-       ON CONFLICT(endpoint) DO UPDATE SET customer_id=excluded.customer_id, p256dh=excluded.p256dh, auth=excluded.auth`,
-    [customerId, sub.endpoint, sub.keys.p256dh, sub.keys.auth]);
+function addPushSubscription(customerId, sub, isAdmin = false) {
+  run(`INSERT INTO push_subscriptions (customer_id,endpoint,p256dh,auth,is_admin) VALUES (?,?,?,?,?)
+       ON CONFLICT(endpoint) DO UPDATE SET customer_id=excluded.customer_id, p256dh=excluded.p256dh, auth=excluded.auth, is_admin=excluded.is_admin`,
+    [isAdmin ? 0 : customerId, sub.endpoint, sub.keys.p256dh, sub.keys.auth, isAdmin ? 1 : 0]);
 }
 function removePushSubscription(endpoint) {
   run('DELETE FROM push_subscriptions WHERE endpoint=?', [endpoint]);
 }
 function getPushSubscriptions(customerId) {
-  return all('SELECT * FROM push_subscriptions WHERE customer_id=?', [customerId]);
+  return all('SELECT * FROM push_subscriptions WHERE customer_id=? AND is_admin=0', [customerId]);
+}
+function getAdminPushSubscriptions() {
+  return all('SELECT * FROM push_subscriptions WHERE is_admin=1');
 }
 
 // ── İŞLEM KAYDI (AUDIT LOG) ───────────────────────────────────────
@@ -633,10 +646,39 @@ function getAdminRequests({ limit = 200, offset = 0 } = {}) {
   return all(`
     SELECT ar.*, c.name as customer_name
     FROM admin_requests ar LEFT JOIN customers c ON c.id = ar.customer_id
+    WHERE ar.admin_deleted = 0
     ORDER BY ar.id DESC LIMIT ? OFFSET ?`, [limit, offset]);
 }
-function deleteAdminRequest(id) { run('DELETE FROM admin_requests WHERE id=?', [id]); }
-function getAdminRequestsCount() { return get('SELECT COUNT(*) as c FROM admin_requests')?.c || 0; }
+function getAdminRequest(id) {
+  return get(`SELECT ar.*, c.name as customer_name FROM admin_requests ar
+              LEFT JOIN customers c ON c.id = ar.customer_id WHERE ar.id=?`, [id]);
+}
+// Admin "silince" kayıt gizlenir ama müşterinin kendi geçmişinde (ve cevabıyla) kalır.
+function deleteAdminRequest(id) { run('UPDATE admin_requests SET admin_deleted=1 WHERE id=?', [id]); }
+function getAdminRequestsCount() { return get('SELECT COUNT(*) as c FROM admin_requests WHERE admin_deleted=0')?.c || 0; }
+function getNewAdminRequestsCount() { return get("SELECT COUNT(*) as c FROM admin_requests WHERE admin_deleted=0 AND status='new'")?.c || 0; }
+function markAdminRequestsSeen() {
+  run("UPDATE admin_requests SET status='seen', seen_at=datetime('now') WHERE status='new'");
+}
+function replyAdminRequest(id, reply) {
+  run(`UPDATE admin_requests SET status='replied', admin_reply=?, replied_at=datetime('now'), reply_read=0,
+       seen_at=COALESCE(seen_at, datetime('now')) WHERE id=?`, [reply, id]);
+  return getAdminRequest(id);
+}
+function getCustomerRequests(customerId, limit = 100) {
+  return all(`SELECT id, type, message, status, created_at, seen_at, admin_reply, replied_at, reply_read
+              FROM admin_requests WHERE customer_id=? ORDER BY id DESC LIMIT ?`, [customerId, limit]);
+}
+function getUnreadReplyCount(customerId) {
+  return get('SELECT COUNT(*) as c FROM admin_requests WHERE customer_id=? AND reply_read=0', [customerId])?.c || 0;
+}
+function markRepliesRead(customerId) {
+  run('UPDATE admin_requests SET reply_read=1 WHERE customer_id=? AND reply_read=0', [customerId]);
+}
+function countRecentCustomerRequests(customerId, minutes = 60) {
+  return get(`SELECT COUNT(*) as c FROM admin_requests WHERE customer_id=? AND created_at >= datetime('now', ?)`,
+    [customerId, `-${parseInt(minutes) || 60} minutes`])?.c || 0;
+}
 
 // ── ZAMANLANMIŞ TOPLU GÖNDERİM ───────────────────────────────────
 // Tarayıcı kapansa/telefon uyusa bile gönderilsin diye tamamen sunucu tarafında,
@@ -684,4 +726,4 @@ function cancelScheduledJob(id, customerId) {
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas, createAdminRequest, getAdminRequests, deleteAdminRequest, getAdminRequestsCount };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas, createAdminRequest, getAdminRequests, getAdminRequest, deleteAdminRequest, getAdminRequestsCount, getNewAdminRequestsCount, markAdminRequestsSeen, replyAdminRequest, getCustomerRequests, getUnreadReplyCount, markRepliesRead, countRecentCustomerRequests, getAdminPushSubscriptions };

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="f.title">Price List — WhatsApp API</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#25D366">
+<link rel="apple-touch-icon" href="/icons/icon.svg">
+<style>
+:root{--bg:#0a0e14;--surface:#0f1419;--card:#111820;--border:#1e2733;--accent:#25D366;--accent2:#00d4ff;--text:#e8f4f8;--muted:#8aa0b0;}
+@media (prefers-color-scheme: light){:root{--bg:#f0f4f8;--surface:#ffffff;--card:#ffffff;--border:#dde3ea;--accent:#1fb85a;--accent2:#0088cc;--text:#1a2332;--muted:#5d6b7a;}}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;min-height:100vh;padding:24px 16px 48px;}
+.wrap{max-width:720px;margin:0 auto;}
+.lang-select{position:fixed;top:16px;right:16px;z-index:10;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;}
+h1{text-align:center;font-size:26px;font-weight:800;margin:40px 0 6px;}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:28px;}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;}
+.plan{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 18px;display:flex;flex-direction:column;gap:8px;}
+.plan-name{font-size:16px;font-weight:700;}
+.plan-price{font-size:26px;font-weight:800;color:var(--accent);}
+.plan-limit{font-size:13px;color:var(--accent2);font-weight:600;}
+.plan-desc{font-size:13px;color:var(--muted);line-height:1.5;}
+.empty{text-align:center;color:var(--muted);padding:30px;}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px;}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;}
+.btn-primary{background:var(--accent);color:#000;border-color:var(--accent);}
+@media print{.lang-select,.actions{display:none;}body{background:#fff;color:#000;}.plan{border-color:#ccc;background:#fff;}}
+</style>
+</head>
+<body>
+<script src="/i18n.js"></script>
+<select class="lang-select" id="lang-select" onchange="i18nSetLang(this.value)">
+  <option value="en">English</option>
+  <option value="tr">Türkçe</option>
+  <option value="zh">中文</option>
+</select>
+<div class="wrap">
+  <h1 data-i18n="f.heading">Price List</h1>
+  <div class="sub" data-i18n="f.sub">Pick the plan that fits your business.</div>
+  <div class="plans" id="plans"></div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/kayit" data-i18n="f.cta">Try it free</a>
+    <button class="btn" onclick="window.print()" data-i18n="f.print">Print / Save as PDF</button>
+  </div>
+</div>
+<script>
+let packages = null;
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderPlans() {
+  const el = document.getElementById('plans');
+  if (!packages || !packages.length) { el.innerHTML = `<div class="empty" style="grid-column:1/-1">${t('f.empty')}</div>`; return; }
+  el.innerHTML = packages.map(p => `
+    <div class="plan">
+      <div class="plan-name">${esc(p.name)}</div>
+      <div class="plan-price">${esc(p.price)}</div>
+      <div class="plan-limit">${Number(p.limit) >= 9999 ? t('f.unlimited') : esc(p.limit) + ' ' + t('f.per_day')}</div>
+      ${p.desc ? `<div class="plan-desc">${esc(p.desc)}</div>` : ''}
+    </div>`).join('');
+}
+
+document.addEventListener('i18n:changed', () => {
+  const sel = document.getElementById('lang-select');
+  if (sel) sel.value = i18nGetLang();
+  renderPlans();
+});
+
+window.addEventListener('DOMContentLoaded', async () => {
+  i18nInit({ storageKey: 'wa_lang' });
+  try { packages = await (await fetch('/api/public/packages')).json(); } catch (e) { packages = []; }
+  renderPlans();
+});
+</script>
+</body>
+</html>

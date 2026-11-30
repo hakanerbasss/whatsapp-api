@@ -25,27 +25,39 @@ function getPublicKey() {
   return db.getSetting('vapid_public_key');
 }
 
-// Tek bir müşterinin kayıtlı TÜM cihazlarına (birden fazla tarayıcı/telefon olabilir) gönderir.
-// Geçersiz/süresi dolmuş abonelikler (404/410) sessizce veritabanından silinir.
-async function sendToCustomer(customerId, payload) {
+// Verilen abonelik listesine gönderir. Geçersiz/süresi dolmuş abonelikler (404/410)
+// sessizce veritabanından silinir.
+async function sendToSubscriptions(subs, payload, label) {
+  if (!subs.length) return 0;
   if (!ready) ensureVapidKeys();
-  const subs = db.getPushSubscriptions(customerId);
-  if (!subs.length) return;
   const body = JSON.stringify(payload);
-  await Promise.all(subs.map(async (sub) => {
+  const results = await Promise.all(subs.map(async (sub) => {
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         body
       );
+      return 1;
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) {
         db.removePushSubscription(sub.endpoint);
       } else {
-        console.error(`⚠️  Push gönderilemedi (müşteri ${customerId}):`, e.message);
+        console.error(`⚠️  Push gönderilemedi (${label}):`, e.message);
       }
+      return 0;
     }
   }));
+  return results.reduce((a, b) => a + b, 0);
 }
 
-module.exports = { ensureVapidKeys, getPublicKey, sendToCustomer };
+// Tek bir müşterinin kayıtlı TÜM cihazlarına (birden fazla tarayıcı/telefon olabilir) gönderir.
+async function sendToCustomer(customerId, payload) {
+  return sendToSubscriptions(db.getPushSubscriptions(customerId), payload, `müşteri ${customerId}`);
+}
+
+// Admin panelini açıp bildirimlere izin vermiş tüm admin cihazlarına gönderir.
+async function sendToAdmins(payload) {
+  return sendToSubscriptions(db.getAdminPushSubscriptions(), payload, 'admin');
+}
+
+module.exports = { ensureVapidKeys, getPublicKey, sendToCustomer, sendToAdmins };

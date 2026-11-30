@@ -320,8 +320,8 @@ input:focus{border-color:var(--accent);}
 
     <!-- Admine İstek Gönder — Accordion -->
     <div class="accordion">
-      <div class="accordion-header" onclick="toggleAccordion('acc-request')">
-        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> <span data-i18n="m.request.title">Send a Request to Admin</span></span>
+      <div class="accordion-header" onclick="toggleRequestAccordion()">
+        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> <span data-i18n="m.request.title">Send a Request to Admin</span><span id="req-reply-badge" style="display:none;margin-left:6px;background:var(--accent);color:#000;font-size:10px;font-weight:800;border-radius:9px;min-width:17px;height:17px;padding:0 5px;align-items:center;justify-content:center"></span></span>
         <span class="accordion-arrow" id="arrow-acc-request">▼</span>
       </div>
       <div class="accordion-body" id="acc-request">
@@ -341,6 +341,27 @@ input:focus{border-color:var(--accent);}
         </div>
         <button class="btn btn-primary btn-full" onclick="submitAdminRequest()" data-i18n="m.request.submit_btn">Send</button>
         <div id="req-result" style="margin-top:8px;font-size:12px"></div>
+        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px" data-i18n="m.request.history_title">My requests</div>
+          <div id="req-history"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arkadaşını davet et / projeyi paylaş — Accordion -->
+    <div class="accordion">
+      <div class="accordion-header" onclick="toggleAccordion('acc-share')">
+        <span class="accordion-title" style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg> <span data-i18n="m.share.title">Invite a friend</span></span>
+        <span class="accordion-arrow" id="arrow-acc-share">▼</span>
+      </div>
+      <div class="accordion-body" id="acc-share">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px" data-i18n="m.share.desc">Know someone who could use WhatsApp API? Share your invite.</div>
+        <textarea id="share-msg" rows="3" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;outline:none;resize:vertical;margin-bottom:10px"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-green" id="share-native-btn" onclick="shareInvite()" style="display:none;width:auto" data-i18n="m.share.btn_share">Share</button>
+          <button class="btn btn-green" onclick="shareInviteWhatsApp()" style="width:auto" data-i18n="m.share.btn_whatsapp">Send via WhatsApp</button>
+          <button class="btn btn-wa" onclick="copyInviteLink(this)" style="width:auto" data-i18n="m.share.btn_copy">Copy link</button>
+        </div>
       </div>
     </div>
 
@@ -539,6 +560,13 @@ function renderDashboard(d, token) {
   renderIncomingNotifyToggle();
   initAutoReplyForm(d.auto_reply);
   updateChangelogBadge(d.unread_changelog || 0);
+  updateRequestReplyBadge(d.unread_request_replies || 0);
+  updateShareMessage();
+  // Yanıt bildirimine tıklanarak gelindiyse (?open=requests) istekler bölümü kendiliğinden açılır.
+  if (!window.__openHandled && new URLSearchParams(window.location.search).get('open') === 'requests') {
+    window.__openHandled = true;
+    setTimeout(openRequestsAccordion, 0);
+  }
 
   // Token 90 günden eski ise periyodik yenileme önerisi göster — zorunlu değil, sadece hatırlatma.
   const reminder = document.getElementById('token-age-reminder');
@@ -1110,9 +1138,130 @@ async function submitAdminRequest() {
   if (data.ok) {
     result.innerHTML = `<span style="color:var(--accent)">✅ ${t('m.request.sent_ok')}</span>`;
     document.getElementById('req-message').value = '';
+    loadRequestHistory();
   } else {
     result.innerHTML = `<span style="color:var(--red)">❌ ${data.error}</span>`;
   }
+}
+
+// ── İSTEK GEÇMİŞİ (durum + admin yanıtı) ────────────────────────────
+function updateRequestReplyBadge(n) {
+  const el = document.getElementById('req-reply-badge');
+  if (!el) return;
+  if (n > 0) { el.textContent = n > 9 ? '9+' : n; el.style.display = 'inline-flex'; }
+  else { el.style.display = 'none'; }
+}
+
+// Açılmış bir accordion'un içeriği sonradan (asenkron) büyürse max-height kırpmasın.
+function refreshAccordionHeight(id) {
+  const body = document.getElementById(id);
+  if (body && body.classList.contains('open')) body.style.maxHeight = body.scrollHeight + 'px';
+}
+
+function toggleRequestAccordion() {
+  const body = document.getElementById('acc-request');
+  const wasOpen = body.classList.contains('open');
+  toggleAccordion('acc-request');
+  if (!wasOpen) loadRequestHistory();
+}
+
+function openRequestsAccordion() {
+  const body = document.getElementById('acc-request');
+  if (!body) return;
+  if (!body.classList.contains('open')) toggleAccordion('acc-request');
+  loadRequestHistory();
+  body.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderRequestHistory(list) {
+  const el = document.getElementById('req-history');
+  if (!list.length) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--muted)">${t('m.request.history_empty')}</div>`;
+    return;
+  }
+  const statusMap = {
+    new:     { key: 'm.request.status_new',     icon: '✓',  color: 'var(--muted)' },
+    seen:    { key: 'm.request.status_seen',    icon: '✓✓', color: 'var(--accent2)' },
+    replied: { key: 'm.request.status_replied', icon: '💬', color: 'var(--accent)' },
+  };
+  el.innerHTML = list.map(r => {
+    const st = statusMap[r.status] || statusMap.new;
+    const typeKey = 'm.request.type_' + (['feature', 'thanks', 'bug', 'other'].includes(r.type) ? r.type : 'other');
+    const reply = r.admin_reply ? `
+      <div style="margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);background:rgba(37,211,102,.06);border-radius:6px">
+        <div style="font-size:11px;color:var(--accent);margin-bottom:2px">${t('m.request.admin_reply')} · ${new Date(r.replied_at + 'Z').toLocaleString()}${r.reply_read ? '' : ` · <b>${t('m.request.new_reply')}</b>`}</div>
+        <div style="font-size:13px;white-space:pre-wrap">${changelogEscapeHtml(r.admin_reply)}</div>
+      </div>` : '';
+    return `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;margin-bottom:4px">
+          <span style="color:var(--muted)">${t(typeKey)} · ${new Date(r.created_at + 'Z').toLocaleString()}</span>
+          <span style="color:${st.color};font-weight:700;white-space:nowrap">${st.icon} ${t(st.key)}</span>
+        </div>
+        <div style="font-size:13px;white-space:pre-wrap">${changelogEscapeHtml(r.message)}</div>
+        ${reply}
+      </div>`;
+  }).join('');
+}
+
+async function loadRequestHistory() {
+  const el = document.getElementById('req-history');
+  if (!el) return;
+  const headers = { 'x-api-token': currentToken };
+  try {
+    const r = await fetch('/api/admin-requests', { headers });
+    const data = await r.json();
+    if (!data.ok) throw new Error(data.error || 'error');
+    renderRequestHistory(data.requests || []);
+    // Okunmamış yanıtlar bu çizimde "Yeni yanıt" olarak görünür, sonra okundu işaretlenir.
+    if (data.unread_replies > 0) {
+      await fetch('/api/admin-requests/replies-read', { method: 'POST', headers });
+      updateRequestReplyBadge(0);
+    }
+  } catch (e) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--red)">${t('m.request.history_failed')}</div>`;
+  }
+  refreshAccordionHeight('acc-request');
+}
+
+// ── DAVET / PAYLAŞ ──────────────────────────────────────────────────
+function inviteUrl() { return location.origin + '/kayit'; }
+
+function updateShareMessage() {
+  const ta = document.getElementById('share-msg');
+  if (ta) ta.value = t('m.share.message', { url: inviteUrl() });
+  const nativeBtn = document.getElementById('share-native-btn');
+  if (nativeBtn && navigator.share) nativeBtn.style.display = '';
+}
+
+async function shareInvite() {
+  const text = document.getElementById('share-msg').value.trim();
+  try { await navigator.share({ title: t('m.share.native_title'), text }); }
+  catch (e) { if (e.name !== 'AbortError') uiToast(e.message, 'err'); }
+}
+
+function shareInviteWhatsApp() {
+  const text = document.getElementById('share-msg').value.trim();
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+
+function copyInviteLink(btn) {
+  const url = inviteUrl();
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = t('m.share.copied');
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done).catch(() => {});
+  else done();
+}
+
+document.addEventListener('i18n:changed', updateShareMessage);
+// Bildirime tıklanınca sekme zaten açıksa (bkz. sw.js) istekler bölümünü aç.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type === 'push-click' && new URL(e.data.url, location.origin).searchParams.get('open') === 'requests') openRequestsAccordion();
+  });
 }
 
 function changelogEscapeHtml(s) {

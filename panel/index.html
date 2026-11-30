@@ -170,7 +170,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);}
         <div class="nav-item" onclick="showPage('audit')" id="nav-audit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> <span data-i18n="a.nav.audit">Audit Log</span></div>
         <div class="nav-item" onclick="showPage('backups')" id="nav-backups"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg> <span data-i18n="a.nav.backups">Backups</span></div>
         <div class="nav-item" onclick="showPage('changelog')" id="nav-changelog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg> <span data-i18n="a.nav.changelog">What's New</span></div>
-        <div class="nav-item" onclick="showPage('requests')" id="nav-requests"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> <span data-i18n="a.nav.requests">Requests</span></div>
+        <div class="nav-item" onclick="showPage('requests')" id="nav-requests"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> <span data-i18n="a.nav.requests">Requests</span><span id="nav-requests-badge" style="display:none;margin-left:auto;background:var(--accent);color:#000;font-size:10px;font-weight:800;border-radius:9px;min-width:17px;height:17px;padding:0 5px;align-items:center;justify-content:center"></span></div>
+        <div class="nav-item" onclick="showPage('share')" id="nav-share"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg> <span data-i18n="a.nav.share">Share</span></div>
       </nav>
       <div style="padding:16px;border-top:1px solid var(--border)">
         <select class="lang-select-sidebar" id="lang-select" onchange="i18nSetLang(this.value)">
@@ -385,7 +386,32 @@ function showAdminPanel() {
   show('admin-panel');
   const sel = document.getElementById('lang-select');
   if (sel) sel.value = i18nGetLang();
-  showPage('dashboard');
+  // Push bildirimine tıklanınca (?page=requests) doğrudan ilgili sayfa açılır.
+  const wanted = new URLSearchParams(window.location.search).get('page');
+  showPage(['requests', 'share'].includes(wanted) ? wanted : 'dashboard');
+  refreshRequestsBadge();
+}
+
+// Service worker, açık sekmeye bildirim tıklamasını iletir (sekme zaten açıkken URL yenilenmez).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type !== 'push-click') return;
+    const page = new URL(e.data.url, location.origin).searchParams.get('page');
+    if (page && document.getElementById('admin-panel')?.style.display !== 'none') showPage(page);
+  });
+}
+
+function escHtml(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function refreshRequestsBadge() {
+  const badge = document.getElementById('nav-requests-badge');
+  if (!badge) return;
+  const r = await apiFetch('/api/admin/admin-requests/new-count');
+  const n = r?.count || 0;
+  if (n > 0) { badge.textContent = n > 9 ? '9+' : n; badge.style.display = 'flex'; }
+  else badge.style.display = 'none';
 }
 
 function toggleSidebar() {
@@ -413,6 +439,7 @@ function showPage(page, skipNav) {
   else if (page === 'backups') renderBackups();
   else if (page === 'changelog') renderChangelog();
   else if (page === 'requests') renderAdminRequests();
+  else if (page === 'share') renderShare();
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
@@ -799,6 +826,23 @@ async function renderSettings() {
       <div id="settings-result" style="margin-top:10px;font-size:13px"></div>
     </div>
 
+    <!-- İstek bildirimleri -->
+    <div class="card">
+      <div class="card-title">${t('a.settings.notif_title')}</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">${t('a.settings.notif_desc')}</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
+        <div style="font-size:13px">${t('a.settings.notif_toggle')}</div>
+        <button id="admin-notify-toggle" onclick="toggleAdminRequestNotify()" style="flex-shrink:0;width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;background:var(--border);transition:background .2s">
+          <span id="admin-notify-dot" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s"></span>
+        </button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="admin-push-device-btn" onclick="toggleAdminPushDevice()">${t('a.settings.notif_enable_device')}</button>
+        <button class="btn btn-ghost" onclick="testAdminPush()">${t('a.settings.notif_test')}</button>
+      </div>
+      <div id="admin-push-info" style="font-size:12px;color:var(--muted);margin-top:10px">${t('a.settings.notif_devices', { n: s.admin_push_devices || 0 })}</div>
+    </div>
+
     <!-- API Güvenliği -->
     <div class="card">
       <div class="card-title">${t('a.settings.cors_title')}</div>
@@ -810,6 +854,84 @@ async function renderSettings() {
       <button class="btn btn-primary btn-full" onclick="saveCorsOrigins()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">${ICON_SAVE} ${t('a.save_btn')}</button>
       <div id="cors-result" style="margin-top:10px;font-size:13px"></div>
     </div>`;
+  adminNotifyPref = s.notify_admin_requests !== false;
+  renderAdminNotifyToggle();
+  updateAdminPushDeviceBtn();
+}
+
+// ── İSTEK BİLDİRİMLERİ (admin push) ──────────────────────────────
+let adminNotifyPref = true;
+
+function renderAdminNotifyToggle() {
+  const toggle = document.getElementById('admin-notify-toggle');
+  const dot = document.getElementById('admin-notify-dot');
+  if (!toggle || !dot) return;
+  toggle.style.background = adminNotifyPref ? 'var(--accent)' : 'var(--border)';
+  dot.style.transform = adminNotifyPref ? 'translateX(18px)' : 'translateX(0)';
+}
+
+async function toggleAdminRequestNotify() {
+  adminNotifyPref = !adminNotifyPref;
+  renderAdminNotifyToggle();
+  const r = await apiFetch('/api/admin/settings', { method: 'POST', body: JSON.stringify({ notify_admin_requests: adminNotifyPref }) });
+  if (!r.ok) {
+    adminNotifyPref = !adminNotifyPref;
+    renderAdminNotifyToggle();
+    uiToast(r.error || 'Error', 'err');
+  } else {
+    uiToast(t('a.settings.notif_saved'), 'ok');
+  }
+}
+
+function adminPushSupported() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+function urlBase64ToUint8Array(base64) {
+  const padding = '='.repeat((4 - base64.length % 4) % 4);
+  const base64Safe = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64Safe);
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+
+async function updateAdminPushDeviceBtn() {
+  const btn = document.getElementById('admin-push-device-btn');
+  if (!btn) return;
+  if (!adminPushSupported()) { btn.style.display = 'none'; return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    btn.textContent = sub ? t('a.settings.notif_disable_device') : t('a.settings.notif_enable_device');
+  } catch (e) { btn.textContent = t('a.settings.notif_enable_device'); }
+}
+
+async function toggleAdminPushDevice() {
+  if (!adminPushSupported()) { uiToast(t('a.settings.notif_not_supported'), 'err'); return; }
+  const reg = await navigator.serviceWorker.ready;
+  const existing = await reg.pushManager.getSubscription();
+  if (existing) {
+    await apiFetch('/api/admin/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: existing.endpoint }) });
+    await existing.unsubscribe();
+    await updateAdminPushDeviceBtn();
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { uiToast(t('a.settings.notif_denied'), 'err'); return; }
+  try {
+    const { key } = await (await fetch('/api/push/vapid-public-key')).json();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
+    const r = await apiFetch('/api/admin/push/subscribe', { method: 'POST', body: JSON.stringify(sub) });
+    if (!r.ok) throw new Error(r.error || 'subscribe failed');
+  } catch (e) {
+    uiToast(t('a.settings.notif_failed', { msg: e.message }), 'err');
+  }
+  await updateAdminPushDeviceBtn();
+}
+
+async function testAdminPush() {
+  const r = await apiFetch('/api/admin/push/test', { method: 'POST' });
+  if (!r.ok) { uiToast(r.error || 'Error', 'err'); return; }
+  uiToast(r.sent > 0 ? t('a.settings.notif_test_ok', { n: r.sent }) : t('a.settings.notif_test_none'), r.sent > 0 ? 'ok' : 'info');
 }
 
 async function saveCorsOrigins() {
@@ -1326,36 +1448,232 @@ function adminRequestTypeBadge(type) {
   return `<span style="font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:${m.color};background:${m.bg};border:1px solid ${m.border};border-radius:10px;padding:2px 8px">${t(m.key)}</span>`;
 }
 
+function adminRequestStatusBadge(status) {
+  const map = {
+    new:     { key: 'a.requests.status_new',     cls: 'badge-yellow' },
+    seen:    { key: 'a.requests.status_seen',    cls: 'badge-gray' },
+    replied: { key: 'a.requests.status_replied', cls: 'badge-green' },
+  };
+  const m = map[status] || map.new;
+  return `<span class="badge ${m.cls}">${t(m.key)}</span>`;
+}
+
 async function renderAdminRequests() {
   document.getElementById('page-title').textContent = t('a.requests.title');
   document.getElementById('topbar-actions').innerHTML = '';
 
-  const { requests } = await apiFetch('/api/admin/admin-requests');
+  const data = await apiFetch('/api/admin/admin-requests');
+  const requests = data.requests || [];
 
-  const rows = requests.map(r => `
-    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px">
+  const rows = requests.map(r => {
+    const isNew = r.status === 'new';
+    const reply = r.admin_reply ? `
+      <div style="margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);background:rgba(37,211,102,.06);border-radius:6px">
+        <div style="font-size:11px;color:var(--accent);margin-bottom:2px">${t('a.requests.your_reply')} · ${new Date(r.replied_at + 'Z').toLocaleString()}</div>
+        <div style="font-size:13px;white-space:pre-wrap">${escHtml(r.admin_reply)}</div>
+      </div>` : '';
+    return `
+    <div style="background:var(--surface);border:1px solid ${isNew ? 'var(--accent)' : 'var(--border)'};border-radius:10px;padding:12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           ${adminRequestTypeBadge(r.type)}
-          <div style="font-weight:600">${r.customer_name || ('#' + r.customer_id)}</div>
+          <div style="font-weight:600">${escHtml(r.customer_name || ('#' + r.customer_id))}</div>
+          ${adminRequestStatusBadge(r.status)}
         </div>
         <button class="btn btn-danger" style="padding:5px 8px;flex-shrink:0" onclick="deleteAdminRequest(${r.id})" title="${t('a.requests.delete_title')}">${ICON_TRASH}</button>
       </div>
-      <div style="font-size:13px;color:var(--text);margin-top:6px;white-space:pre-wrap">${r.message}</div>
+      <div style="font-size:13px;color:var(--text);margin-top:6px;white-space:pre-wrap">${escHtml(r.message)}</div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px">${new Date(r.created_at + 'Z').toLocaleString()}</div>
-    </div>`).join('');
+      ${reply}
+      <div style="margin-top:8px"><button class="btn btn-ghost" style="padding:5px 10px;font-size:12px" onclick="toggleReplyBox(${r.id})">${r.admin_reply ? t('a.requests.edit_reply_btn') : t('a.requests.reply_btn')}</button></div>
+      <div id="req-reply-box-${r.id}" style="display:none;margin-top:8px">
+        <textarea id="req-reply-${r.id}" rows="3" placeholder="${t('a.requests.reply_ph')}" maxlength="2000" style="resize:vertical">${escHtml(r.admin_reply || '')}</textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-primary" style="padding:7px 14px;font-size:13px" onclick="sendAdminRequestReply(${r.id})">${t('a.requests.reply_send')}</button>
+          <button class="btn btn-ghost" style="padding:7px 14px;font-size:13px" onclick="toggleReplyBox(${r.id})">${t('a.requests.reply_cancel')}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
 
   document.getElementById('page-content').innerHTML = `
     <div class="card">
       <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${t('a.requests.summary')}</div>
       ${rows || `<div style="text-align:center;color:var(--muted);padding:30px">${t('a.requests.empty')}</div>`}
     </div>`;
+
+  // Sayfa açıldı → yeni istekler "görüldü" olur (müşteri kendi geçmişinde bunu görür).
+  // Liste yukarıda eski durumlarıyla çizildi, yani yeniler bu açılışta vurgulu görünür.
+  if (requests.some(r => r.status === 'new')) {
+    await apiFetch('/api/admin/admin-requests/seen', { method: 'POST' });
+  }
+  refreshRequestsBadge();
+}
+
+function toggleReplyBox(id) {
+  const box = document.getElementById('req-reply-box-' + id);
+  if (!box) return;
+  const show = box.style.display === 'none';
+  box.style.display = show ? 'block' : 'none';
+  if (show) document.getElementById('req-reply-' + id)?.focus();
+}
+
+async function sendAdminRequestReply(id) {
+  const message = document.getElementById('req-reply-' + id)?.value.trim();
+  if (!message) { uiToast(t('a.requests.reply_empty_err'), 'err'); return; }
+  const r = await apiFetch(`/api/admin/admin-requests/${id}/reply`, { method: 'POST', body: JSON.stringify({ message }) });
+  if (!r.ok) { uiToast(r.error || 'Error', 'err'); return; }
+  uiToast(r.pushed > 0 ? t('a.requests.reply_sent_push') : t('a.requests.reply_sent_ok'), 'ok');
+  renderAdminRequests();
 }
 
 async function deleteAdminRequest(id) {
   if (!await uiConfirm(t('a.requests.delete_confirm'), { danger: true, confirmLabel: t('a.requests.delete_title') })) return;
   await apiFetch(`/api/admin/admin-requests/${id}`, { method: 'DELETE' });
   renderAdminRequests();
+}
+
+
+// ── PAYLAŞ ───────────────────────────────────────────────────────
+// Admin; PDF şablon / fiyat listesi / uygulama linkini bir kişiye kendi WhatsApp'ından
+// (sunucu üzerinden) gönderir ya da cihazın paylaşma menüsüyle paylaşır.
+let shareInfo = null;
+let shareType = 'app';
+
+function shareDefaultMessage(type) {
+  if (type === 'pdf') return t('a.share.intro_pdf');
+  if (type === 'prices') return t('a.share.intro_prices', { list: shareInfo.price_text, url: shareInfo.price_url });
+  return t('a.share.intro_app', { url: shareInfo.app_url });
+}
+
+function shareLinkFor(type) {
+  if (type === 'pdf') return shareInfo.pdf_url;
+  if (type === 'prices') return shareInfo.price_url;
+  return shareInfo.app_url;
+}
+
+async function renderShare() {
+  document.getElementById('page-title').textContent = t('a.share.title');
+  document.getElementById('topbar-actions').innerHTML = '';
+  const [info, customers] = await Promise.all([
+    apiFetch('/api/admin/share?lang=' + i18nGetLang()),
+    apiFetch('/api/admin/customers')
+  ]);
+  if (!info.ok) { document.getElementById('page-content').innerHTML = `<div class="card">${escHtml(info.error || 'Error')}</div>`; return; }
+  shareInfo = info;
+  const custList = (Array.isArray(customers) ? customers : []).filter(c => c.phone);
+
+  const typeBtn = (type, key) => `<button class="btn ${shareType === type ? 'btn-primary' : 'btn-ghost'}" style="flex:1;min-width:110px" onclick="setShareType('${type}')">${t(key)}</button>`;
+  const pdfCard = `
+    <div class="card">
+      <div class="card-title">${t('a.share.pdf_title')}</div>
+      <div id="share-pdf-state" style="font-size:13px;margin-bottom:10px">
+        ${info.pdf ? `<b>${escHtml(info.pdf.name)}</b> <span style="color:var(--muted)">· ${(info.pdf.size / 1024).toFixed(0)} KB</span>` : `<span style="color:var(--muted)">${t('a.share.pdf_none')}</span>`}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label class="btn btn-primary" style="cursor:pointer;margin:0;display:inline-block;width:auto">${info.pdf ? t('a.share.pdf_replace') : t('a.share.pdf_upload')}
+          <input type="file" accept="application/pdf,.pdf" style="display:none" onchange="uploadSharePdf(this)">
+        </label>
+        ${info.pdf ? `<a class="btn btn-ghost" href="${escHtml(info.pdf_url)}" target="_blank" rel="noopener" style="text-decoration:none">${t('a.share.pdf_open')}</a>
+        <button class="btn btn-danger" onclick="deleteSharePdf()">${t('a.share.pdf_delete')}</button>` : ''}
+      </div>
+    </div>`;
+
+  document.getElementById('page-content').innerHTML = `
+    ${pdfCard}
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${t('a.share.desc')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        ${typeBtn('pdf', 'a.share.type_pdf')}${typeBtn('prices', 'a.share.type_prices')}${typeBtn('app', 'a.share.type_app')}
+      </div>
+      <div class="field">
+        <label>${t('a.share.msg_label')}</label>
+        <textarea id="share-message" rows="7" maxlength="4000" style="resize:vertical">${escHtml(shareDefaultMessage(shareType))}</textarea>
+      </div>
+      <div class="field">
+        <label>${t('a.share.to_label')}</label>
+        <input id="share-to" inputmode="tel" placeholder="${t('a.share.to_ph')}">
+        <select id="share-customer" style="margin-top:8px" onchange="document.getElementById('share-to').value=this.value">
+          <option value="">${t('a.share.pick_customer')}</option>
+          ${custList.map(c => `<option value="${escHtml(c.phone)}">${escHtml(c.name)} — ${escHtml(c.phone)}</option>`).join('')}
+        </select>
+      </div>
+      ${info.wa_ready ? '' : `<div style="font-size:12px;color:var(--yellow);background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);border-radius:8px;padding:10px;margin-bottom:12px">${t('a.share.wa_not_ready')}</div>`}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="share-send-btn" ${info.wa_ready ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'} onclick="sendShareWhatsApp()">${t('a.share.send_wa')}</button>
+        <button class="btn btn-ghost" onclick="shareNative()">${t('a.share.share_native')}</button>
+        <button class="btn btn-ghost" onclick="copyShareLink(this)">${t('a.share.copy_link')}</button>
+        ${shareType === 'prices' ? `<a class="btn btn-ghost" href="${escHtml(info.price_url)}" target="_blank" rel="noopener" style="text-decoration:none">${t('a.share.price_page')}</a>` : ''}
+      </div>
+      <div id="share-result" style="margin-top:10px;font-size:13px"></div>
+    </div>`;
+}
+
+function setShareType(type) {
+  shareType = type;
+  renderShare();
+}
+
+async function uploadSharePdf(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const r = await fetch('/api/admin/share/pdf', { method: 'POST', headers: { Authorization: 'Bearer ' + adminToken }, body: fd });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) { uiToast(data.error || ('HTTP ' + r.status), 'err'); return; }
+    uiToast(t('a.share.pdf_uploaded'), 'ok');
+    renderShare();
+  } catch (e) { uiToast(e.message, 'err'); }
+}
+
+async function deleteSharePdf() {
+  if (!await uiConfirm(t('a.share.pdf_delete_confirm'), { danger: true, confirmLabel: t('a.share.pdf_delete') })) return;
+  await apiFetch('/api/admin/share/pdf', { method: 'DELETE' });
+  renderShare();
+}
+
+async function sendShareWhatsApp() {
+  const to = document.getElementById('share-to').value.trim();
+  const message = document.getElementById('share-message').value.trim();
+  const out = document.getElementById('share-result');
+  if (shareType === 'pdf' && !shareInfo.pdf) { uiToast(t('a.share.need_pdf'), 'err'); return; }
+  if (to.replace(/\D/g, '').length < 8) { uiToast(t('a.share.need_phone'), 'err'); return; }
+  const btn = document.getElementById('share-send-btn');
+  btn.disabled = true;
+  const r = await apiFetch('/api/admin/share/send', { method: 'POST', body: JSON.stringify({ type: shareType, to, message }) });
+  btn.disabled = false;
+  if (r.ok) { out.innerHTML = `<span style="color:var(--accent)">✅ ${t('a.share.sent_ok')}</span>`; }
+  else { out.innerHTML = `<span style="color:var(--red)">❌ ${escHtml(r.error || 'Error')}</span>`; }
+}
+
+async function shareNative() {
+  const message = document.getElementById('share-message').value.trim();
+  try {
+    if (shareType === 'pdf' && shareInfo.pdf) {
+      const blob = await (await fetch(shareInfo.pdf_url)).blob();
+      const file = new File([blob], shareInfo.pdf.name, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: message });
+        return;
+      }
+    }
+    // PDF dosyası paylaşılamıyorsa (ör. masaüstü) PDF'in herkese açık linki gönderilir.
+    const text = (shareType === 'pdf') ? t('a.share.pdf_link_msg', { url: shareInfo.pdf_url }) : message;
+    if (navigator.share) { await navigator.share({ text }); return; }
+    const to = document.getElementById('share-to').value.replace(/\D/g, '');
+    window.open(`https://wa.me/${to}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  } catch (e) {
+    if (e.name !== 'AbortError') uiToast(e.message, 'err');
+  }
+}
+
+function copyShareLink(btn) {
+  copyToClipboard(shareLinkFor(shareType));
+  const old = btn.textContent;
+  btn.textContent = t('a.share.copied');
+  setTimeout(() => { btn.textContent = old; }, 1500);
 }
 
 function openAddBlacklist() {

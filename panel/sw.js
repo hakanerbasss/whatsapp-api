@@ -87,7 +87,11 @@ self.addEventListener('notificationclick', e => {
     const clientsArr = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const targetPath = new URL(url, self.location.origin).pathname;
     const existing = clientsArr.find(c => new URL(c.url).pathname === targetPath);
-    if (existing) return existing.focus();
+    if (existing) {
+      // Sekme zaten açıkken sayfa yenilenmez — hedef sayfayı sekmeye iletiyoruz (bkz. index.html/musteri.html).
+      existing.postMessage({ type: 'push-click', url });
+      return existing.focus();
+    }
     return self.clients.openWindow(url);
   })());
 });

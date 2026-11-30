@@ -40,7 +40,7 @@ app.use((req, res, next) => {
   // API isteklerini atla (token ile korunuyor)
   if (req.path.startsWith('/api/')) return next();
   // Müşteri sayfalarını atla
-  if (req.path === '/kayit' || req.path === '/musteri') return next();
+  if (req.path === '/kayit' || req.path === '/musteri' || req.path === '/fiyatlar') return next();
   // Panel şifresi ayarlanmamışsa atla
   if (!PANEL_PASS) return next();
 
@@ -385,6 +385,8 @@ app.get('/api/admin/settings', adminAuth, (req, res) => {
     cors_origins:    db.getSetting('cors_origins') || '',
     backup_enabled:  db.getSetting('backup_enabled') !== '0',
     backup_retention: parseInt(db.getSetting('backup_retention')) || 7,
+    notify_admin_requests: adminRequestNotificationsEnabled(),
+    admin_push_devices: db.getAdminPushSubscriptions().length,
     packages: JSON.parse(db.getSetting('packages') || JSON.stringify([
       { id: 'basic',     name: 'Basic',     limit: 100,  price: '150₺/ay', desc: 'Küçük işletmeler için' },
       { id: 'pro',       name: 'Pro',       limit: 500,  price: '300₺/ay', desc: 'Büyüyen işletmeler için' },
@@ -395,7 +397,7 @@ app.get('/api/admin/settings', adminAuth, (req, res) => {
 
 // Ayarları kaydet
 app.post('/api/admin/settings', adminAuth, (req, res) => {
-  const { contact_phone, contact_email, contact_message, cors_origins, backup_enabled, backup_retention, packages } = req.body;
+  const { contact_phone, contact_email, contact_message, cors_origins, backup_enabled, backup_retention, packages, notify_admin_requests } = req.body;
   if (contact_phone   !== undefined) db.setSetting('contact_phone',   contact_phone);
   if (contact_email   !== undefined) db.setSetting('contact_email',   contact_email);
   if (contact_message !== undefined) db.setSetting('contact_message', contact_message);
@@ -403,6 +405,7 @@ app.post('/api/admin/settings', adminAuth, (req, res) => {
   if (backup_enabled  !== undefined) db.setSetting('backup_enabled', backup_enabled ? '1' : '0');
   if (backup_retention !== undefined) db.setSetting('backup_retention', String(parseInt(backup_retention) || 7));
   if (packages        !== undefined) db.setSetting('packages', JSON.stringify(packages));
+  if (notify_admin_requests !== undefined) db.setSetting('notify_admin_requests', notify_admin_requests ? '1' : '0');
   logAdminAction(req, 'settings.update', null, { fields: Object.keys(req.body || {}) });
   res.json({ ok: true });
 });
@@ -651,13 +654,48 @@ app.post('/api/changelog/seen', customerAuth, (req, res) => {
 
 // ── ADMİNE İSTEK/GERİ BİLDİRİM GÖNDER ──────────────────────────────
 // Müşteri panelinden "özellik isteği / teşekkür / hata bildirimi / diğer" — WhatsApp'a değil,
-// doğrudan admin panelindeki "İstekler" sayfasına düşer.
+// doğrudan admin panelindeki "İstekler" sayfasına düşer. Her isteğin bir durumu vardır:
+//   new (gönderildi) → seen (admin gördü) → replied (admin cevapladı)
+// Müşteri kendi geçmişini ve admin cevaplarını görür; admin yeni istekte (Ayarlar'dan açıksa)
+// push bildirimi alır, cevap verince müşteriye push gider.
 const ADMIN_REQUEST_TYPES = ['feature', 'thanks', 'bug', 'other'];
+const REQUEST_RATE_LIMIT_PER_HOUR = 10;
+
+function adminRequestNotificationsEnabled() {
+  return db.getSetting('notify_admin_requests') !== '0'; // varsayılan açık
+}
+
 app.post('/api/admin-requests', customerAuth, (req, res) => {
   const type = ADMIN_REQUEST_TYPES.includes(req.body?.type) ? req.body.type : 'other';
   const message = (req.body?.message || '').toString().trim().slice(0, 2000);
   if (!message) return res.status(400).json({ error: 'Mesaj gerekli' });
-  db.createAdminRequest(req.customer.id, type, message);
+  // Admin'e push yağmuru olmasın diye müşteri başına saatlik üst sınır.
+  if (db.countRecentCustomerRequests(req.customer.id, 60) >= REQUEST_RATE_LIMIT_PER_HOUR) {
+    return res.status(429).json({ error: 'Çok fazla istek gönderdiniz. Lütfen biraz sonra tekrar deneyin.' });
+  }
+  const created = db.createAdminRequest(req.customer.id, type, message);
+  if (adminRequestNotificationsEnabled()) {
+    const preview = message.length > 120 ? message.slice(0, 117) + '...' : message;
+    push.sendToAdmins({
+      title: `Yeni istek — ${req.customer.name}`,
+      body: preview,
+      url: '/?page=requests'
+    }).catch(() => {});
+  }
+  res.json({ ok: true, id: created?.id });
+});
+
+// Müşterinin kendi istek geçmişi (durum + admin cevabı). Okunmamış cevap sayısı da döner.
+app.get('/api/admin-requests', customerAuth, (req, res) => {
+  res.json({
+    ok: true,
+    requests: db.getCustomerRequests(req.customer.id, 100),
+    unread_replies: db.getUnreadReplyCount(req.customer.id)
+  });
+});
+
+app.post('/api/admin-requests/replies-read', customerAuth, (req, res) => {
+  db.markRepliesRead(req.customer.id);
   res.json({ ok: true });
 });
 
@@ -665,9 +703,60 @@ app.get('/api/admin/admin-requests', adminAuth, (req, res) => {
   res.json({ ok: true, requests: db.getAdminRequests({ limit: 200 }) });
 });
 
+app.get('/api/admin/admin-requests/new-count', adminAuth, (req, res) => {
+  res.json({ ok: true, count: db.getNewAdminRequestsCount() });
+});
+
+// Admin "İstekler" sayfasını açınca yeni istekler "görüldü" olur (müşteri bunu geçmişinde görür).
+app.post('/api/admin/admin-requests/seen', adminAuth, (req, res) => {
+  db.markAdminRequestsSeen();
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/admin-requests/:id/reply', adminAuth, async (req, res) => {
+  const reply = (req.body?.message || '').toString().trim().slice(0, 2000);
+  if (!reply) return res.status(400).json({ error: 'Cevap gerekli' });
+  const existing = db.getAdminRequest(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'İstek bulunamadı' });
+  const updated = db.replyAdminRequest(existing.id, reply);
+  logAdminAction(req, 'request.reply', String(existing.id), { customer_id: existing.customer_id });
+
+  let pushed = 0;
+  const customer = db.getCustomerById(existing.customer_id);
+  if (customer) {
+    const preview = reply.length > 120 ? reply.slice(0, 117) + '...' : reply;
+    pushed = await push.sendToCustomer(customer.id, {
+      title: 'İsteğinize yanıt verildi',
+      body: preview,
+      url: '/musteri?token=' + customer.token + '&open=requests'
+    }).catch(() => 0);
+  }
+  res.json({ ok: true, request: updated, pushed });
+});
+
 app.delete('/api/admin/admin-requests/:id', adminAuth, (req, res) => {
   db.deleteAdminRequest(req.params.id);
   res.json({ ok: true });
+});
+
+// Admin cihazının push aboneliği (yeni istek bildirimleri için). Müşterilerinkinden ayrı tutulur.
+app.post('/api/admin/push/subscribe', adminAuth, (req, res) => {
+  const sub = req.body;
+  if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) {
+    return res.status(400).json({ error: 'Geçersiz abonelik' });
+  }
+  db.addPushSubscription(0, sub, true);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/push/unsubscribe', adminAuth, (req, res) => {
+  if (req.body?.endpoint) db.removePushSubscription(req.body.endpoint);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/push/test', adminAuth, async (req, res) => {
+  const sent = await push.sendToAdmins({ title: 'Test bildirimi', body: 'Admin bildirimleri çalışıyor.', url: '/' }).catch(() => 0);
+  res.json({ ok: true, sent });
 });
 
 // Plan yükselt + otomatik WhatsApp mesajı
@@ -1090,6 +1179,134 @@ const os = require('os');
 const upload = multer({ 
   dest: os.tmpdir(),
   limits: { fileSize: 20 * 1024 * 1024 } // 20MB
+});
+
+// ── PAYLAŞ (admin → müşteri adayı) ───────────────────────────────
+// Admin; PDF şablonu, fiyat listesi ya da uygulama linkini kendi iletişim WhatsApp'ından
+// (Ayarlar'daki contact_phone ile eşleşen bağlı hesap) bir kişiye gönderebilir ya da cihazın
+// paylaşma menüsüyle paylaşabilir. PDF tek dosyadır, data/share/ altında saklanır.
+const SHARE_DIR = path.join(__dirname, '../data/share');
+const SHARE_PDF_PATH = path.join(SHARE_DIR, 'sablon.pdf');
+const SHARE_PDF_MAX_BYTES = 10 * 1024 * 1024;
+
+function getAppBaseUrl(req) {
+  const configured = (db.getSetting('base_url') || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+function sharePdfInfo() {
+  const name = db.getSetting('share_pdf_name');
+  if (!name || !fs.existsSync(SHARE_PDF_PATH)) return null;
+  const st = fs.statSync(SHARE_PDF_PATH);
+  return { name, size: st.size, updated_at: db.getSetting('share_pdf_updated') || null };
+}
+
+const SHARE_TEXTS = {
+  tr: { title: 'Fiyat Listesi', perDay: 'mesaj/gün', unlimited: 'Sınırsız' },
+  en: { title: 'Price List', perDay: 'messages/day', unlimited: 'Unlimited' },
+  zh: { title: '价格表', perDay: '条消息/天', unlimited: '不限' },
+};
+
+// Ayarlar'da paket tanımlanmamışsa herkese açık /api/public/packages'taki varsayılanlar gösterilir.
+const DEFAULT_PACKAGES = [
+  { id: 'basic',     name: 'Basic',     limit: 100,  price: '150₺/ay', desc: 'Küçük işletmeler için' },
+  { id: 'pro',       name: 'Pro',       limit: 500,  price: '300₺/ay', desc: 'Büyüyen işletmeler için' },
+  { id: 'unlimited', name: 'Unlimited', limit: 9999, price: '500₺/ay', desc: 'Sınırsız kullanım' },
+];
+
+function buildPriceListText(lang) {
+  const tx = SHARE_TEXTS[lang] || SHARE_TEXTS.en;
+  let packages = DEFAULT_PACKAGES;
+  try { packages = JSON.parse(db.getSetting('packages') || 'null') || DEFAULT_PACKAGES; } catch (e) {}
+  const lines = packages.map(p => {
+    const limit = Number(p.limit) >= 9999 ? tx.unlimited : `${p.limit} ${tx.perDay}`;
+    return `• *${p.name}* — ${p.price}\n   ${limit}${p.desc ? ' · ' + p.desc : ''}`;
+  });
+  return `*${tx.title}*\n\n${lines.join('\n')}`;
+}
+
+app.get('/api/admin/share', adminAuth, (req, res) => {
+  const lang = ['tr', 'en', 'zh'].includes(req.query.lang) ? req.query.lang : 'en';
+  const base = getAppBaseUrl(req);
+  res.json({
+    ok: true,
+    app_url: base + '/kayit',
+    price_url: base + '/fiyatlar',
+    pdf_url: base + '/api/public/share/pdf',
+    price_text: buildPriceListText(lang),
+    pdf: sharePdfInfo(),
+    wa_ready: !!getAdminWaConn()
+  });
+});
+
+app.post('/api/admin/share/pdf', adminAuth, upload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Dosya gerekli' });
+  try {
+    const buf = fs.readFileSync(req.file.path);
+    if (buf.length > SHARE_PDF_MAX_BYTES) return res.status(413).json({ error: 'PDF en fazla 10 MB olabilir' });
+    if (buf.subarray(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ error: 'Yalnızca PDF dosyası yüklenebilir' });
+    if (!fs.existsSync(SHARE_DIR)) fs.mkdirSync(SHARE_DIR, { recursive: true });
+    fs.writeFileSync(SHARE_PDF_PATH, buf);
+    const safeName = (req.file.originalname || 'sablon.pdf').replace(/[\r\n"\\\/]/g, '_').slice(0, 120);
+    db.setSetting('share_pdf_name', /\.pdf$/i.test(safeName) ? safeName : safeName + '.pdf');
+    db.setSetting('share_pdf_updated', new Date().toISOString());
+    logAdminAction(req, 'share.pdf.upload', db.getSetting('share_pdf_name'), { size: buf.length });
+    res.json({ ok: true, pdf: sharePdfInfo() });
+  } finally {
+    fs.unlink(req.file.path, () => {});
+  }
+});
+
+app.delete('/api/admin/share/pdf', adminAuth, (req, res) => {
+  try { fs.unlinkSync(SHARE_PDF_PATH); } catch (e) {}
+  db.setSetting('share_pdf_name', '');
+  logAdminAction(req, 'share.pdf.delete', null, null);
+  res.json({ ok: true });
+});
+
+// Herkese açık PDF bağlantısı — admin linki paylaştığında alıcı doğrudan açabilsin diye.
+app.get('/api/public/share/pdf', (req, res) => {
+  const info = sharePdfInfo();
+  if (!info) return res.status(404).json({ error: 'PDF bulunamadı' });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(info.name)}"`);
+  res.sendFile(SHARE_PDF_PATH);
+});
+
+// Admin'in iletişim WhatsApp hesabından bir numaraya gönder.
+//   type: 'pdf'    → PDF belge olarak (mesaj, belgenin açıklaması olur)
+//   type: 'prices' | 'app' | 'text' → düz metin (fiyat listesi/uygulama linki mesajın içindedir)
+app.post('/api/admin/share/send', adminAuth, async (req, res) => {
+  const type = req.body?.type;
+  const message = (req.body?.message || '').toString().trim().slice(0, 4000);
+  const phone = wa.normalizePhone((req.body?.to || '').toString());
+  if (!['pdf', 'prices', 'app', 'text'].includes(type)) return res.status(400).json({ error: 'Geçersiz tür' });
+  if (!phone || phone.replace(/\D/g, '').length < 8) return res.status(400).json({ error: 'Geçerli bir telefon numarası girin' });
+  if (type !== 'pdf' && !message) return res.status(400).json({ error: 'Mesaj gerekli' });
+
+  const adminConn = getAdminWaConn();
+  if (!adminConn) {
+    return res.status(409).json({ error: 'Admin WhatsApp hesabı bağlı değil. Ayarlar\'daki iletişim numarasıyla eşleşen bir müşteri hesabı WhatsApp\'a bağlı olmalı.' });
+  }
+  try {
+    if (type === 'pdf') {
+      const info = sharePdfInfo();
+      if (!info) return res.status(400).json({ error: 'Önce bir PDF yükleyin' });
+      await wa.sendMessage(adminConn.id, phone, {
+        document: fs.readFileSync(SHARE_PDF_PATH),
+        mimetype: 'application/pdf',
+        fileName: info.name,
+        caption: message || undefined
+      });
+    } else {
+      await wa.sendMessage(adminConn.id, phone, message);
+    }
+    logAdminAction(req, 'share.send', phone, { type });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 app.post('/api/upload', customerAuth, upload.single('file'), async (req, res) => {
@@ -1668,6 +1885,7 @@ app.get('/api/musteri/dashboard', customerAuthDashboard, (req, res) => {
     notify_incoming_messages: !!c.notify_incoming_messages,
     token_age_days: tokenAgeDays,
     unread_changelog: Math.max(0, db.getLatestChangelogId() - (c.last_seen_changelog_id || 0)),
+    unread_request_replies: db.getUnreadReplyCount(c.id),
     language: c.language || 'en',
     auto_reply: {
       enabled: !!c.auto_reply_enabled,
@@ -1693,6 +1911,11 @@ app.get('/toplu', (req, res) => {
 
 app.get('/kayit', (req, res) => {
   res.sendFile(path.join(__dirname, '../panel/kayit.html'));
+});
+
+// Herkese açık fiyat listesi — admin müşteri adayına link olarak gösterebilsin diye.
+app.get('/fiyatlar', (req, res) => {
+  res.sendFile(path.join(__dirname, '../panel/fiyatlar.html'));
 });
 
 app.get('/musteri', (req, res) => {
