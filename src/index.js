@@ -66,6 +66,26 @@ app.use((req, res, next) => {
   next();
 });
 
+// Panel sayfalarındaki /i18n.js, /ui.js, /pwa-install.js adreslerine dosyanın değişim zamanını
+// (?v=...) ekler. Dosya değişince adres de değişir; böylece Cloudflare/tarayıcı gibi ara
+// önbellekler güncelleme sonrası eski kopyayı sunamaz (çeviri anahtarlarının ham görünmesi).
+const PANEL_DIR = path.join(__dirname, '../panel');
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+  const name = req.path === '/' ? 'index' : req.path.replace(/^\/+/, '').replace(/\.html$/i, '');
+  if (!/^[a-z0-9_-]+$/i.test(name)) return next();
+  const file = path.join(PANEL_DIR, name + '.html');
+  if (!fs.existsSync(file)) return next();
+  let html = fs.readFileSync(file, 'utf8');
+  html = html.replace(/src="\/(i18n|ui|pwa-install)\.js"/g, (m, base) => {
+    try { return `src="/${base}.js?v=${Math.floor(fs.statSync(path.join(PANEL_DIR, base + '.js')).mtimeMs)}"`; }
+    catch (e) { return m; }
+  });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.send(html);
+});
+
 // .js/.html her açılışta sunucuya sorulur (değişmemişse 304 döner) — güncellemeden sonra telefonlarda
 // eski i18n.js/panel kopyası kalıp çeviri anahtarlarının ham görünmesini önler.
 app.use(express.static(path.join(__dirname, '../panel'), {
