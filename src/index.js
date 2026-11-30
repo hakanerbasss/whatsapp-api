@@ -1557,7 +1557,7 @@ app.put('/api/bulk/scheduled/:id', customerAuth, upload.single('file'), async (r
     if (req.file) fs.unlinkSync(req.file.path);
     return res.status(404).json({ error: 'İş bulunamadı' });
   }
-  if (existing.status !== 'pending') {
+  if (existing.status !== 'pending' && existing.status !== 'paused') {
     if (req.file) fs.unlinkSync(req.file.path);
     return res.status(400).json({ error: 'Bu iş şu anda çalışıyor veya bitmiş, düzenlenemez' });
   }
@@ -1604,7 +1604,7 @@ app.put('/api/bulk/scheduled/:id', customerAuth, upload.single('file'), async (r
     message_delay_ms: messageDelayMs,
     run_at: new Date(runAtMs).toISOString(),
     recurrence: recurrence ? JSON.stringify(recurrence) : null,
-    status: 'pending',
+    status: existing.status === 'paused' ? 'paused' : 'pending', // duraklatılmış iş düzenlenince duraklatılmış kalır
     next_index: 0,
     sent_count: 0,
     fail_count: 0,
@@ -1613,6 +1613,28 @@ app.put('/api/bulk/scheduled/:id', customerAuth, upload.single('file'), async (r
   });
 
   res.json({ ok: true });
+});
+
+// Periyodik gönderimi duraklat / devam ettir (silmeden). Duraklatılmış iş hiç çalışmaz;
+// devam ettirilince, zamanı geçmişse bir sonraki uygun periyot zamanına kurulur (kaçırılan
+// periyotlar art arda gönderilmez).
+app.post('/api/bulk/scheduled/:id/pause', customerAuth, (req, res) => {
+  if (!db.pauseScheduledJob(req.params.id, req.customer.id)) {
+    return res.status(400).json({ error: 'Yalnızca bekleyen periyodik işler duraklatılabilir (şu an gönderiyor olabilir; bitince tekrar deneyin)' });
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/bulk/scheduled/:id/resume', customerAuth, (req, res) => {
+  const job = db.getScheduledJobForCustomer(req.params.id, req.customer.id);
+  if (!job || job.status !== 'paused' || !job.recurrence) {
+    return res.status(400).json({ error: 'Bu iş duraklatılmış değil' });
+  }
+  const recurrence = JSON.parse(job.recurrence);
+  const planned = new Date(job.run_at);
+  const runAt = planned > new Date() ? planned : scheduler.computeNextRun(recurrence, planned);
+  db.updateScheduledJob(job.id, { status: 'pending', run_at: runAt.toISOString(), next_index: 0, sent_count: 0, fail_count: 0, error: null });
+  res.json({ ok: true, run_at: runAt.toISOString() });
 });
 
 app.delete('/api/bulk/scheduled/:id', customerAuth, (req, res) => {

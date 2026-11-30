@@ -1505,10 +1505,13 @@ async function scheduleSending() {
 
 function jobStatusLabel(status) { return t('tp.scheduled.status.' + status) !== 'tp.scheduled.status.' + status ? t('tp.scheduled.status.' + status) : status; }
 function jobStatusColor(status) {
-  return { pending: 'var(--accent2)', running: 'var(--yellow)', completed: 'var(--accent)', failed: 'var(--red)', cancelled: 'var(--muted)' }[status] || 'var(--muted)';
+  return { pending: 'var(--accent2)', running: 'var(--yellow)', completed: 'var(--accent)', failed: 'var(--red)', cancelled: 'var(--muted)', paused: 'var(--yellow)' }[status] || 'var(--muted)';
 }
 function jobTypeLabel(type) { const key = 'tp.type_labels.' + type; const v = t(key); return v === key ? type : v; }
 const REPEAT_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>';
+const PAUSE_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+const PLAY_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+const TRASH_ICON_SM = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 const DETAIL_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
 const EDIT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
 
@@ -1602,7 +1605,7 @@ function renderScheduledJobs(jobs) {
   }
   el.innerHTML = jobs.map(j => {
     const when = new Date(j.run_at).toLocaleString();
-    const whenLabel = j.recurrence ? t('tp.scheduled.next_label', { when }) : when;
+    const whenLabel = j.status === 'paused' ? '' : (j.recurrence ? t('tp.scheduled.next_label', { when }) : when);
     const progress = j.status === 'pending' ? t('tp.scheduled.progress', { done: 0, total: j.contact_count }).replace('0 / ', '') : t('tp.scheduled.progress', { done: j.sent_count + j.fail_count, total: j.contact_count }) + (j.fail_count ? t('tp.scheduled.progress_failed', { n: j.fail_count }) : '');
     const progressPending = `${j.contact_count}`;
     const totalsLine = j.recurrence && (j.total_sent_count || j.total_fail_count)
@@ -1612,20 +1615,54 @@ function renderScheduledJobs(jobs) {
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div>
-          <div style="font-weight:700;font-size:13px">${jobTypeLabel(j.message_type)} · ${whenLabel}</div>
+          <div style="font-weight:700;font-size:13px">${jobTypeLabel(j.message_type)}${whenLabel ? ' · ' + whenLabel : ''}</div>
           ${j.recurrence ? `<div style="font-size:11px;color:var(--accent2);margin-top:2px;font-weight:600">${REPEAT_ICON} ${recurrenceLabel(j.recurrence)}</div>` : ''}
-          <div style="font-size:11px;color:var(--muted);margin-top:2px">${j.status === 'pending' ? progressPending : progress}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${(j.status === 'pending' || j.status === 'paused') ? progressPending : progress}</div>
           ${totalsLine}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
           <span style="font-size:11px;font-weight:700;color:${jobStatusColor(j.status)}">${statusLabel}</span>
           <button class="icon-btn" style="width:28px;height:28px" title="${t('tp.scheduled.details_title')}" onclick="showJobDetails(${j.id})">${DETAIL_ICON}</button>
-          ${j.status === 'pending' ? `<button class="icon-btn" style="width:28px;height:28px" title="${j.recurrence ? t('tp.scheduled.stop_title') : t('tp.scheduled.cancel_title')}" onclick="cancelScheduledJob(${j.id}, ${!!j.recurrence})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>` : ''}
+          ${j.status === 'pending' && j.recurrence ? `<button class="icon-btn" style="width:28px;height:28px" title="${t('tp.scheduled.pause_title')}" onclick="pauseScheduledJob(${j.id})">${PAUSE_ICON}</button>` : ''}
+          ${j.status === 'pending' && !j.recurrence ? `<button class="icon-btn" style="width:28px;height:28px" title="${t('tp.scheduled.cancel_title')}" onclick="cancelScheduledJob(${j.id}, false)">${TRASH_ICON_SM}</button>` : ''}
+          ${j.status === 'paused' ? `<button class="icon-btn" style="width:28px;height:28px;color:var(--accent)" title="${t('tp.scheduled.resume_title')}" onclick="resumeScheduledJob(${j.id})">${PLAY_ICON}</button>
+          <button class="icon-btn" style="width:28px;height:28px" title="${t('tp.scheduled.delete_title')}" onclick="deleteScheduledJob(${j.id})">${TRASH_ICON_SM}</button>` : ''}
         </div>
       </div>
       ${j.error ? `<div style="font-size:11px;color:var(--red);margin-top:6px">${j.error}</div>` : ''}
     </div>`;
   }).join('');
+}
+
+async function pauseScheduledJob(id) {
+  try {
+    const r = await fetch('/api/bulk/scheduled/' + id + '/pause', { method: 'POST', headers: { 'x-api-token': currentToken } });
+    const data = await safeJson(r);
+    if (!data.ok) throw new Error(data.error);
+    uiToast(t('tp.scheduled.paused_toast'), 'ok');
+    loadScheduledJobs();
+  } catch (e) { uiToast(e.message, 'err'); }
+}
+
+async function resumeScheduledJob(id) {
+  try {
+    const r = await fetch('/api/bulk/scheduled/' + id + '/resume', { method: 'POST', headers: { 'x-api-token': currentToken } });
+    const data = await safeJson(r);
+    if (!data.ok) throw new Error(data.error);
+    uiToast(t('tp.scheduled.resumed_toast', { when: new Date(data.run_at).toLocaleString() }), 'ok');
+    loadScheduledJobs();
+  } catch (e) { uiToast(e.message, 'err'); }
+}
+
+// Duraklatılmış periyodik işi kalıcı siler (iptal ucu 'paused' durumunu da kabul eder).
+async function deleteScheduledJob(id) {
+  if (!await uiConfirm(t('tp.scheduled.delete_confirm'), { danger: true, confirmLabel: t('tp.scheduled.delete_btn') })) return;
+  try {
+    const r = await fetch('/api/bulk/scheduled/' + id, { method: 'DELETE', headers: { 'x-api-token': currentToken } });
+    const data = await safeJson(r);
+    if (!data.ok) throw new Error(data.error);
+    loadScheduledJobs();
+  } catch (e) { uiToast(e.message, 'err'); }
 }
 
 async function cancelScheduledJob(id, isRecurring) {
@@ -1692,7 +1729,7 @@ async function showJobDetails(id) {
     <div style="max-height:180px;overflow-y:auto">${contactsHtml || `<div style="color:var(--muted);font-size:12px">${t('tp.details.no_recipients')}</div>`}</div>
   `);
 
-  if (job.status === 'pending') {
+  if (job.status === 'pending' || job.status === 'paused') {
     const btn = document.createElement('button');
     btn.className = 'btn btn-primary btn-full';
     btn.style.marginTop = '14px';

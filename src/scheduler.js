@@ -224,4 +224,4 @@ function start() {
   setInterval(checkDue, CHECK_INTERVAL_MS);
 }
 
-module.exports = { start };
+module.exports = { start, computeNextRun };

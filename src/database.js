@@ -719,11 +719,20 @@ function updateScheduledJob(id, fields) {
   run(`UPDATE scheduled_jobs SET ${keys.map(k => k + '=?').join(',')} WHERE id=?`, [...keys.map(k => fields[k]), id]);
 }
 
+// Periyodik iş duraklatılabilir ('paused'): zamanlayıcı yalnızca 'pending' işleri aldığı için
+// duraklatılmış iş çalışmaz ama silinmez; devam ettirilince bir sonraki uygun zamana kurulur.
+function pauseScheduledJob(id, customerId) {
+  const job = get('SELECT * FROM scheduled_jobs WHERE id=? AND customer_id=?', [id, customerId]);
+  if (!job || job.status !== 'pending' || !job.recurrence) return false;
+  run("UPDATE scheduled_jobs SET status='paused' WHERE id=?", [id]);
+  return true;
+}
+
 function cancelScheduledJob(id, customerId) {
   const job = get('SELECT * FROM scheduled_jobs WHERE id=? AND customer_id=?', [id, customerId]);
-  if (!job || job.status !== 'pending') return false;
+  if (!job || (job.status !== 'pending' && job.status !== 'paused')) return false;
   run("UPDATE scheduled_jobs SET status='cancelled', finished_at=datetime('now') WHERE id=?", [id]);
   return true;
 }
 
-module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas, createAdminRequest, getAdminRequests, getAdminRequest, deleteAdminRequest, getAdminRequestsCount, getNewAdminRequestsCount, markAdminRequestsSeen, replyAdminRequest, getCustomerRequests, getUnreadReplyCount, markRepliesRead, countRecentCustomerRequests, getAdminPushSubscriptions };
+module.exports = { initDb, saveDb, exportSnapshot, createAdmin, getAdmin, adminExists, createCustomer, getCustomers, getCustomerByToken, getCustomerById, getCustomerByPhone, updateCustomer, deleteCustomer, toggleCustomer, upsertConnection, getConnection, checkAndIncrementUsage, logMessage, getSetting, setSetting, getStats, getTodayUsage, getTotalUsage, addBlacklist, isBlacklisted, getBlacklist, removeBlacklist, searchBlacklist, isFirstLimitExceed, isFirstQuotaWarning, addContact, bulkAddContacts, getContacts, getContactByPhone, deleteContact, clearContacts, setContactTags, getAllContactTags, addMessage, getMessages, updateMessageStatusByWaId, getConversations, getConversationPhones, mergeContactPhone, markRead, getUnreadCounts, createScheduledJob, getScheduledJobs, getScheduledJob, getScheduledJobForCustomer, getPendingScheduledJobs, getRunningScheduledJobs, updateScheduledJob, cancelScheduledJob, pauseScheduledJob, archiveChat, unarchiveChat, getArchivedPhones, deleteChatHistory, getTotalUnreadCount, addPushSubscription, removePushSubscription, getPushSubscriptions, addAuditLog, getAuditLog, createTemplate, getTemplates, getTemplate, updateTemplate, deleteTemplate, getAutoReplyLastSent, recordAutoReplySent, createChangelogEntry, getChangelogEntries, getChangelogEntry, updateChangelogEntry, deleteChangelogEntry, getLatestChangelogId, setLastSeenChangelog, getKnownChangelogCommitShas, createAdminRequest, getAdminRequests, getAdminRequest, deleteAdminRequest, getAdminRequestsCount, getNewAdminRequestsCount, markAdminRequestsSeen, replyAdminRequest, getCustomerRequests, getUnreadReplyCount, markRepliesRead, countRecentCustomerRequests, getAdminPushSubscriptions };
