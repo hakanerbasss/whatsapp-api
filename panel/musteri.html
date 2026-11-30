@@ -253,6 +253,15 @@ body{background:radial-gradient(ellipse at 50% -180px,rgba(39,217,135,.15),trans
 
 
 /* ===== Reference design v2: complete mobile dashboard composition ===== */
+#dashboard .plan-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:3px 0 17px;margin-bottom:14px;border-bottom:1px solid rgba(120,190,170,.2)}
+#dashboard .plan-summary>div{display:flex;flex-direction:column;gap:5px}
+#dashboard .plan-summary-kicker{font-size:10px;letter-spacing:1.7px;font-weight:850;color:var(--accent2)}
+#dashboard .plan-summary strong{font-size:21px}
+#dashboard .plan-summary small{font-size:11px;color:var(--muted)}
+#dashboard .plan-summary-limit{padding:10px 12px;border-radius:14px;background:rgba(0,220,145,.14);color:var(--accent);font-size:12px;font-weight:800;text-align:center}
+#dashboard #upgrade-card>.card-title{display:none}
+#dashboard #upgrade-card #upgrade-btn{border-radius:30px!important;background:linear-gradient(90deg,#0bc985,#19e99a)!important;color:#03251a!important;font-size:14px;min-height:52px}
+
 :root{--bg:#020d0c;--surface:#071714;--card:#071b18;--border:rgba(65,255,190,.22);--accent:#18e99a;--accent2:#13cbdc;--muted:#9aafb1;--text:#f2fffb}
 [data-theme="light"]{--bg:#edf7f3;--surface:#fff;--card:#fff;--border:#d5e9e1;--accent:#0bb875;--accent2:#078da5;--muted:#607873;--text:#10231e}
 body{background:radial-gradient(ellipse at 50% -10%,rgba(0,255,160,.16),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(0,190,150,.08),transparent 40%),var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -280,7 +289,7 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(0,255,160,.16),transpar
 #dashboard .connection-card>.card-title{display:none}
 #dashboard .hero-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,.78fr);align-items:center;gap:13px}
 #dashboard .hero-status{display:flex;align-items:center;gap:12px;min-width:0}
-#dashboard .hero-wa-mark{width:clamp(78px,22vw,128px);height:clamp(78px,22vw,128px);flex-shrink:0;border-radius:50%;display:grid;place-items:center;color:#00f3a0;border:8px solid rgba(0,255,160,.9);box-shadow:0 0 0 7px rgba(0,255,160,.09),0 0 30px rgba(0,255,160,.22);font-size:clamp(40px,11vw,62px);font-weight:800}
+#dashboard .hero-wa-mark{width:clamp(78px,22vw,128px);height:clamp(78px,22vw,128px);flex-shrink:0;border-radius:50%;display:grid;place-items:center;color:#00f3a0;border:8px solid rgba(0,255,160,.9);box-shadow:0 0 0 7px rgba(0,255,160,.09),0 0 30px rgba(0,255,160,.22)}
 #dashboard .hero-status-copy{min-width:0}
 #dashboard .hero-status-copy:before{content:"●  Bağlantı Durumu";display:inline-block;color:#68e9b7;background:rgba(0,220,145,.12);border:1px solid rgba(0,220,145,.24);border-radius:30px;padding:7px 10px;font-size:10px;font-weight:750;white-space:nowrap;margin-bottom:9px}
 #dashboard #wa-badge{display:block;background:none;border:0;padding:0;margin:0 0 5px;font-size:clamp(19px,5vw,29px);font-weight:850;color:#f0fff9;white-space:nowrap}
@@ -698,7 +707,7 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(0,255,160,.16),transpar
   const hero=document.createElement('section'); hero.className='dashboard-hero';
   const overview=document.createElement('div'); overview.className='hero-overview';
   const status=document.createElement('div'); status.className='hero-status';
-  const mark=document.createElement('div'); mark.className='hero-wa-mark'; mark.setAttribute('aria-hidden','true'); mark.textContent='◉';
+  const mark=document.createElement('div'); mark.className='hero-wa-mark'; mark.setAttribute('aria-hidden','true'); mark.innerHTML='<svg viewBox="0 0 64 64" width="78%" height="78%" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 7a23 23 0 0 0-19.7 34.9L9 55l13.7-3.5A23 23 0 1 0 32 7Z"/><path d="M23 20c-2 1-4 4-3 8 2 8 10 15 18 16 4 1 7-2 8-5l-8-4-4 4c-4-1-8-5-9-9l3-3-5-7Z"/></svg>';
   const copy=document.createElement('div'); copy.className='hero-status-copy';
   const badge=document.getElementById('wa-badge');
   if(badge){const row=badge.parentElement;copy.appendChild(row);}
@@ -1090,8 +1099,11 @@ function renderDashboard(d, token) {
       </div>`;
     }).join('');
 
+    const currentPackage = d.packages.find(p => p.id === d.plan);
+    const expiryLabel = d.expires_at ? new Date(d.expires_at).toLocaleDateString() : '—';
+    const planSummary = `<div class="plan-summary"><div><span class="plan-summary-kicker">PLAN BİLGİSİ</span><strong>${currentPackage?.name || d.plan}</strong><small>Geçerlilik: ${expiryLabel}</small></div><span class="plan-summary-limit">${d.daily_limit >= 9999 ? '∞ Sınırsız Kullanım' : d.daily_limit + ' mesaj / gün'}</span></div>`;
     document.getElementById('plan-card-container').innerHTML = `
-      <div class="card" id="upgrade-card">
+      <div class="card" id="upgrade-card">${planSummary}
         <div class="card-title">${t('m.plan.title')}</div>
         ${pkgHtml}
         <div id="selected-plan" style="font-size:12px;color:var(--muted);margin:8px 0">${t('m.plan.pick_prompt')}</div>
