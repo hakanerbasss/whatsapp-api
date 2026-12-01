@@ -1,5 +1,5 @@
 // src/whatsapp.js
-const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, downloadMediaMessage } = require('baileys');
+const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, fetchLatestWaWebVersion, downloadMediaMessage } = require('baileys');
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
@@ -138,7 +138,7 @@ async function startConnection(customerId, method = 'qr', phoneNumber = null) {
   if (!fs.existsSync(sessionPath)) fs.mkdirSync(sessionPath, { recursive: true });
 
   const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
-  const { version } = await fetchLatestBaileysVersion();
+  const { version } = await fetchLatestWaWebVersion();
 
   const sock = makeWASocket({
     version,
