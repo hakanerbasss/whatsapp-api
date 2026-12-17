@@ -7,7 +7,7 @@
 //   MCP_SECRET        Bağlayıcı adresindeki gizli yol parçası: https://alanadi/mcp/<MCP_SECRET>
 //   MCP_PORT          Dinlenecek port (varsayılan 3100, yalnızca 127.0.0.1)
 //   ALLOWED_RECIPIENTS (isteğe bağlı) virgülle ayrılmış izinli numaralar. Doluysa yalnızca bunlara gönderilir.
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
 const crypto = require('crypto');
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');

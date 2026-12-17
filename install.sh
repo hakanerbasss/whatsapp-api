@@ -291,7 +291,7 @@ if [ "${INSTALL_MCP:-0}" = "1" ] || [ -f "$DEST/mcp/.env" ]; then
     MCP_NOTE="  Bağlayıcı  : nano $DEST/mcp/.env dosyasına WA_API_TOKEN yazın, sonra bu betiği tekrar çalıştırın"
   else
     pm2 delete whatsapp-mcp 2>/dev/null || true
-    pm2 start "$DEST/mcp/server.js" --name whatsapp-mcp --log "$DEST/logs/mcp.log"
+    pm2 start "$DEST/mcp/server.js" --name whatsapp-mcp --cwd "$DEST/mcp" --log "$DEST/logs/mcp.log"
     pm2 save > /dev/null 2>&1
     MCP_SECRET_NOW=$(grep "^MCP_SECRET=" "$DEST/mcp/.env" | cut -d= -f2)
     ok "Claude bağlayıcısı çalışıyor"
