@@ -271,6 +271,34 @@ pm2 save > /dev/null 2>&1
 pm2 startup systemd -u root --hp /root 2>/dev/null | grep "^sudo" | bash > /dev/null 2>&1 || true
 pm2 save > /dev/null 2>&1
 
+# ── 8) İsteğe bağlı: Claude için WhatsApp bağlayıcısı (mcp/) ─────────────────
+# Yalnızca açıkça istenirse çalışır: INSTALL_MCP=1 verildiyse ya da mcp/.env zaten varsa.
+# Normal müşteri kurulumlarında bu adım hiçbir şey yapmaz.
+MCP_NOTE=""
+if [ "${INSTALL_MCP:-0}" = "1" ] || [ -f "$DEST/mcp/.env" ]; then
+  info "Claude bağlayıcısı (mcp) hazırlanıyor..."
+  ( cd "$DEST/mcp" && npm install --no-audit --no-fund --silent )
+  if [ ! -f "$DEST/mcp/.env" ]; then
+    cp "$DEST/mcp/.env.example" "$DEST/mcp/.env"
+    NEW_SECRET=$(openssl rand -hex 24)
+    sed -i "s|^MCP_SECRET=.*|MCP_SECRET=${NEW_SECRET}|" "$DEST/mcp/.env"
+    sed -i "s|^WA_API_URL=.*|WA_API_URL=http://127.0.0.1:${PORT}|" "$DEST/mcp/.env"
+    chmod 600 "$DEST/mcp/.env"
+    ok "mcp/.env oluşturuldu (MCP_SECRET otomatik üretildi)"
+  fi
+  if grep -q "^WA_API_TOKEN=buraya" "$DEST/mcp/.env"; then
+    warn "mcp/.env içindeki WA_API_TOKEN henüz doldurulmamış, bağlayıcı BAŞLATILMADI."
+    MCP_NOTE="  Bağlayıcı  : nano $DEST/mcp/.env dosyasına WA_API_TOKEN yazın, sonra bu betiği tekrar çalıştırın"
+  else
+    pm2 delete whatsapp-mcp 2>/dev/null || true
+    pm2 start "$DEST/mcp/server.js" --name whatsapp-mcp --log "$DEST/logs/mcp.log"
+    pm2 save > /dev/null 2>&1
+    MCP_SECRET_NOW=$(grep "^MCP_SECRET=" "$DEST/mcp/.env" | cut -d= -f2)
+    ok "Claude bağlayıcısı çalışıyor"
+    MCP_NOTE="  Bağlayıcı  : ${PUBLIC_URL}/mcp/${MCP_SECRET_NOW}  (nginx'e /mcp/ yolunu ekleyin; bkz. mcp/README.md)"
+  fi
+fi
+
 echo -e "\n${G}╔════════════════════════════════════════════╗"
 echo    "║  Kurulum tamamlandı!                        ║"
 echo -e "╚════════════════════════════════════════════╝${X}\n"
@@ -279,4 +307,5 @@ echo    "  İlk kurulum: yukarıdaki adrese gidin, kullanıcı adı/şifre belir
 echo    "  Loglar     : pm2 logs whatsapp-api"
 echo    "  Yeniden    : pm2 restart whatsapp-api"
 echo    "  Güncelleme : bu betiği tekrar çalıştırın (kodu günceller, ayarlarınız korunur)"
+if [ -n "$MCP_NOTE" ]; then echo "$MCP_NOTE"; fi
 echo ""

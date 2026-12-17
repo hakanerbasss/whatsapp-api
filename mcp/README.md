@@ -4,27 +4,29 @@ Claude'un senin WhatsApp API'n üzerinden mesaj göndermesini sağlar. Üç ara�
 `wa_status`, `wa_contacts`, `wa_send`. Mesaj göndermeden önce Claude'dan alıcıyı ve metni sana
 göstermesi, onayını alması istenir; Claude uygulaması da araç çağrısı için ayrıca onay sorar.
 
-## Kurulum (sunucuda)
+## Kurulum (sunucuda) — tek komut
+
+Normal müşteri kurulumları bu adımdan etkilenmez; bağlayıcı yalnızca açıkça istenirse kurulur.
 
 ```bash
-cd ~/whatsapp-api/mcp
-npm install
-cp .env.example .env
-nano .env        # WA_API_TOKEN ve MCP_SECRET'i doldur
+INSTALL_MCP=1 bash ~/whatsapp-api/install.sh
 ```
 
-Gizli yol için uzun rastgele bir değer üret:
+Betik `mcp/.env` dosyasını oluşturur, gizli yolu (`MCP_SECRET`) kendisi üretir. Token boşsa
+bağlayıcıyı başlatmaz ve ne yapacağını söyler. Token'ı yaz (müşteri token'ın; panelden alırsın):
 
 ```bash
-openssl rand -hex 24
+nano ~/whatsapp-api/mcp/.env      # WA_API_TOKEN=... satırını doldur
 ```
 
-Başlat:
+Sonra betiği tekrar çalıştır; bağlayıcı pm2'de `whatsapp-mcp` adıyla başlar ve sonunda
+Claude'a gireceğin adresi yazar:
 
 ```bash
-pm2 start ~/whatsapp-api/mcp/server.js --name whatsapp-mcp
-pm2 save
+bash ~/whatsapp-api/install.sh
 ```
+
+`mcp/.env` bir kez oluştuktan sonra, sonraki güncellemelerde `INSTALL_MCP=1` yazmana gerek kalmaz.
 
 ## nginx — HTTPS ile dışarı aç
 
