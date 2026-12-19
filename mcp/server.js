@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
 const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
 const { z } = require('zod');
+const { registerAdmobTools } = require('./admob');
 
 const API = (process.env.WA_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 const TOKEN = process.env.WA_API_TOKEN;
@@ -85,6 +86,8 @@ function buildServer() {
       return out(await wa('POST', '/api/send', { to: num, message }));
     } catch (e) { return fail(e); }
   });
+
+  registerAdmobTools(s);
 
   return s;
 }

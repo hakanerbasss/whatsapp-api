@@ -62,3 +62,14 @@ Bu adres bir parola gibidir; kimseyle paylaşma. Sızarsa `.env`'de `MCP_SECRET`
 - Bağlayıcı yalnızca 127.0.0.1'i dinler; dışarıya sadece nginx'in `/mcp/` yolu açılır.
 - `ALLOWED_RECIPIENTS` doldurulursa Claude yalnızca o numaralara gönderebilir (ör. sadece eşin).
 - Günlük mesaj limitin ve WhatsApp API'nin kendi kuralları aynen geçerlidir.
+
+## AdMob araçları (isteğe bağlı)
+
+`mcp/admob-anahtar/` klasörü varsa üç salt okunur araç daha açılır: `admob_hesaplar`,
+`admob_uygulamalar`, `admob_rapor`. Klasöre Google Cloud'dan indirilen OAuth istemci dosyasını
+`client.json` adıyla, her Google hesabı için alınan yenileme anahtarını `token_<hesap>.json`
+adıyla koy. Klasör git'e girmez. Farklı bir yer için `.env`'e `ADMOB_KEY_DIR=` yaz.
+
+```bash
+pm2 restart whatsapp-mcp
+```
