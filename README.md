@@ -90,6 +90,7 @@ GRUP_AKTAR_ANAHTAR=uzun-rastgele-bir-anahtar
 
 Yalnızca adı eşleşen ve yalnızca yöneticilerin yazabildiği grubun **metni** gönderilir (gönderen adı/numarası, medya ve başka sohbetler gönderilmez).
 İlk eşleşen grubun kimliği `data/grup-aktar.json` dosyasına sabitlenir.
+Grup bulunana kadar nedenini görmek için `pm2 logs whatsapp-api | grep grup-aktar` yazın (görülen grup adları kayda düşer, mesaj içeriği düşmez).
 
 ## Commit mesajları — doğrudan "Yenilikler" paneline gider
 

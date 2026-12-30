@@ -30,6 +30,25 @@ function sabitOku(ad) {
   } catch (e) { return null; }
 }
 
+// Teşhis: grup henüz bulunmamışken gelen grup mesajlarının NEDEN atlandığı kayda yazılır (mesaj içeriği yazılmaz).
+// Grup bulununca susar; süreç başına en çok TESHIS_EN_COK satır.
+const TESHIS_EN_COK = 200;
+let teshisSayisi = 0;
+
+function izle(customerId, messages, type) {
+  try {
+    const ad = sadelestir(process.env.GRUP_AKTAR_AD);
+    if (!ad || sabitOku(ad) || teshisSayisi >= TESHIS_EN_COK) return;
+    for (const msg of messages) {
+      if (!msg.key?.remoteJid?.endsWith('@g.us') || teshisSayisi >= TESHIS_EN_COK) continue;
+      teshisSayisi++;
+      const eksik = !process.env.GRUP_AKTAR_URL || !process.env.GRUP_AKTAR_ANAHTAR;
+      console.log(`[grup-aktar] grup mesajı geldi (müşteri ${customerId}): tür=${type}, bu numaradan=${msg.key.fromMe ? 'evet' : 'hayır'}, `
+        + `içerik=${msg.message ? Object.keys(msg.message).join('+') : 'okunamadı'}${eksik ? ', UYARI: adres ya da anahtar ayarlı değil' : ''}`);
+    }
+  } catch (e) { console.error('⚠️  [grup-aktar]', e.message); }
+}
+
 async function grupMu(customerId, sock, jid, ad) {
   const sabit = sabitOku(ad);
   if (sabit) return sabit.jid === jid && String(sabit.customerId) === String(customerId);
@@ -38,6 +57,8 @@ async function grupMu(customerId, sock, jid, ad) {
   const bilgi = await sock.groupMetadata(jid);
   // announce: yalnızca yöneticilerin yazabildiği duyuru grubu olmalı.
   if (sadelestir(bilgi?.subject) !== ad || !bilgi.announce) {
+    console.log(`[grup-aktar] görülen grup "${bilgi?.subject}" eşleşmedi: ad ${sadelestir(bilgi?.subject) === ad ? 'tutuyor' : `tutmuyor (aranan "${ad}")`}, `
+      + `yalnız yöneticiler yazıyor=${bilgi?.announce ? 'evet' : 'hayır'}`);
     bakilanlar.set(anahtar, Date.now());
     return false;
   }
@@ -81,4 +102,4 @@ async function aktar(customerId, sock, msg) {
   gonder(url, anahtar, JSON.stringify({ mesaj_id: msg.key.id, metin, zaman: Number(msg.messageTimestamp) || 0 }));
 }
 
-module.exports = { aktar, sadelestir };
+module.exports = { aktar, izle, sadelestir };

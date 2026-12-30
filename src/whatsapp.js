@@ -256,6 +256,7 @@ async function startConnection(customerId, method = 'qr', phoneNumber = null) {
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('messages.upsert', ({ messages, type }) => {
+    grupAktar.izle(customerId, messages, type);
     if (type !== 'notify') return;
     messages.forEach(async msg => {
       if (msg.key.fromMe) return;
