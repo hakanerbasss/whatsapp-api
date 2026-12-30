@@ -83,7 +83,7 @@ pm2 start whatsapp-api
 İsteğe bağlıdır; `.env` içinde aşağıdaki üç satır yoksa kapalıdır:
 
 ```
-GRUP_AKTAR_AD=Grubun adı
+GRUP_AKTAR_AD=Grubun adı|İkinci grubun adı
 GRUP_AKTAR_URL=https://siteniz.com/api/grup-duyuru
 GRUP_AKTAR_ANAHTAR=uzun-rastgele-bir-anahtar
 ```

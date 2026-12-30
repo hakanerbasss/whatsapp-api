@@ -3,7 +3,7 @@
 // gönderilir; gönderen adı, numarası, medya ve birebir sohbetler hiçbir zaman gönderilmez.
 //
 // .env:
-//   GRUP_AKTAR_AD       grubun adı (büyük/küçük harf ve Türkçe harf farkı gözetilmez)
+//   GRUP_AKTAR_AD       grubun adı (büyük/küçük harf ve Türkçe harf farkı gözetilmez); birden çok grup "|" ile ayrılır
 //   GRUP_AKTAR_URL      metnin POST edileceği adres
 //   GRUP_AKTAR_ANAHTAR  iki uygulamanın bildiği gizli anahtar (X-Grup-Anahtari başlığında gider)
 const fs = require('fs');
@@ -23,11 +23,16 @@ function sadelestir(ad) {
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-function sabitOku(ad) {
+function arananlar() {
+  return (process.env.GRUP_AKTAR_AD || '').split('|').map(sadelestir).filter(Boolean);
+}
+
+// { "sadeleştirilmiş ad": { jid, customerId } }. Eski tek gruplu biçim ({ ad, jid, customerId }) de okunur.
+function sabitler() {
   try {
     const k = JSON.parse(fs.readFileSync(KAYIT, 'utf8'));
-    return k.ad === ad ? k : null; // grup adı ayarı değiştiyse yeniden aranır
-  } catch (e) { return null; }
+    return k.ad ? { [k.ad]: { jid: k.jid, customerId: k.customerId } } : k;
+  } catch (e) { return {}; }
 }
 
 // Teşhis: grup henüz bulunmamışken gelen grup mesajlarının NEDEN atlandığı kayda yazılır (mesaj içeriği yazılmaz).
@@ -37,8 +42,9 @@ let teshisSayisi = 0;
 
 function izle(customerId, messages, type) {
   try {
-    const ad = sadelestir(process.env.GRUP_AKTAR_AD);
-    if (!ad || sabitOku(ad) || teshisSayisi >= TESHIS_EN_COK) return;
+    const adlar = arananlar();
+    const sabit = sabitler();
+    if (adlar.every(ad => sabit[ad]) || teshisSayisi >= TESHIS_EN_COK) return; // ayarlı değil ya da hepsi bulundu
     for (const msg of messages) {
       if (!msg.key?.remoteJid?.endsWith('@g.us') || teshisSayisi >= TESHIS_EN_COK) continue;
       teshisSayisi++;
@@ -49,20 +55,27 @@ function izle(customerId, messages, type) {
   } catch (e) { console.error('⚠️  [grup-aktar]', e.message); }
 }
 
-async function grupMu(customerId, sock, jid, ad) {
-  const sabit = sabitOku(ad);
-  if (sabit) return sabit.jid === jid && String(sabit.customerId) === String(customerId);
+async function grupMu(customerId, sock, jid, adlar) {
+  const sabit = sabitler();
+  if (adlar.some(ad => sabit[ad]?.jid === jid && String(sabit[ad].customerId) === String(customerId))) return true;
+  const eksik = adlar.filter(ad => !sabit[ad]); // bulunmuş bir adla ikinci bir grup kabul edilmez
+  if (!eksik.length) return false;
   const anahtar = `${customerId}:${jid}`;
   if (Date.now() - (bakilanlar.get(anahtar) || 0) < YENIDEN_BAK_MS) return false;
   const bilgi = await sock.groupMetadata(jid);
+  const gorulen = sadelestir(bilgi?.subject);
   // announce: yalnızca yöneticilerin yazabildiği duyuru grubu olmalı.
-  if (sadelestir(bilgi?.subject) !== ad || !bilgi.announce) {
-    console.log(`[grup-aktar] görülen grup "${bilgi?.subject}" eşleşmedi: ad ${sadelestir(bilgi?.subject) === ad ? 'tutuyor' : `tutmuyor (aranan "${ad}")`}, `
-      + `yalnız yöneticiler yazıyor=${bilgi?.announce ? 'evet' : 'hayır'}`);
+  if (!eksik.includes(gorulen) || !bilgi.announce) {
+    // Yalnızca aranan adlara benzeyen grupların adı kayda yazılır; kişinin öteki grupları yazılmaz.
+    const benzer = eksik.some(ad => ad.split(' ').some(s => s.length > 2 && gorulen.split(' ').includes(s)));
+    if (benzer) {
+      console.log(`[grup-aktar] görülen grup "${bilgi?.subject}" eşleşmedi: ad ${eksik.includes(gorulen) ? 'tutuyor' : 'tutmuyor'}, `
+        + `yalnız yöneticiler yazıyor=${bilgi?.announce ? 'evet' : 'hayır'}`);
+    }
     bakilanlar.set(anahtar, Date.now());
     return false;
   }
-  fs.writeFileSync(KAYIT, JSON.stringify({ ad, jid, customerId }));
+  fs.writeFileSync(KAYIT, JSON.stringify({ ...sabitler(), [gorulen]: { jid, customerId } }));
   console.log(`[grup-aktar] "${bilgi.subject}" grubu bulundu (müşteri ${customerId}); yeni duyurular aktarılacak.`);
   return true;
 }
@@ -90,15 +103,15 @@ function gonder(url, anahtar, govde, deneme = 1) {
 }
 
 async function aktar(customerId, sock, msg) {
-  const ad = sadelestir(process.env.GRUP_AKTAR_AD);
+  const adlar = arananlar();
   const url = process.env.GRUP_AKTAR_URL;
   const anahtar = process.env.GRUP_AKTAR_ANAHTAR;
-  if (!ad || !url || !anahtar) return;
+  if (!adlar.length || !url || !anahtar) return;
   const m = normalizeMessageContent(msg.message); // süreli/belge sarmalayıcılarını açar
   const metin = (m?.conversation || m?.extendedTextMessage?.text || m?.imageMessage?.caption
     || m?.videoMessage?.caption || m?.documentMessage?.caption || '').trim();
   if (!metin) return;
-  if (!(await grupMu(customerId, sock, msg.key.remoteJid, ad))) return;
+  if (!(await grupMu(customerId, sock, msg.key.remoteJid, adlar))) return;
   gonder(url, anahtar, JSON.stringify({ mesaj_id: msg.key.id, metin, zaman: Number(msg.messageTimestamp) || 0 }));
 }
 
