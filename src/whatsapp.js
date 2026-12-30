@@ -9,6 +9,7 @@ const QRCode = require('qrcode');
 const { v4: uuidv4 } = require('uuid');
 const db = require('./database');
 const push = require('./push');
+const grupAktar = require('./grupAktar');
 const EventEmitter = require('events');
 
 const SESSION_DIR = path.join(__dirname, '../data/sessions');
@@ -308,6 +309,8 @@ async function startConnection(customerId, method = 'qr', phoneNumber = null) {
 
       const customer = db.getCustomerById(customerId);
       if (customer?.webhook_url) fireWebhook(customer.webhook_url, payload);
+
+      if (isGroup) grupAktar.aktar(customerId, sock, msg).catch(e => console.error('⚠️  [grup-aktar]', e.message));
 
       // Sohbet geçmişi — yalnızca birebir (grup olmayan) konuşmalar; "rehber" tek kişilik kişilere göre kurulu.
       if (isGroup) return;

@@ -78,6 +78,19 @@ cd ~/whatsapp-api && node reset-password.js
 pm2 start whatsapp-api
 ```
 
+## Tek bir grubun duyurularını kendi uygulamanıza aktarma
+
+İsteğe bağlıdır; `.env` içinde aşağıdaki üç satır yoksa kapalıdır:
+
+```
+GRUP_AKTAR_AD=Grubun adı
+GRUP_AKTAR_URL=https://siteniz.com/api/grup-duyuru
+GRUP_AKTAR_ANAHTAR=uzun-rastgele-bir-anahtar
+```
+
+Yalnızca adı eşleşen ve yalnızca yöneticilerin yazabildiği grubun **metni** gönderilir (gönderen adı/numarası, medya ve başka sohbetler gönderilmez).
+İlk eşleşen grubun kimliği `data/grup-aktar.json` dosyasına sabitlenir.
+
 ## Commit mesajları — doğrudan "Yenilikler" paneline gider
 
 `main`'e atılan her commit, saatte bir (ve sunucu her açıldığında 20 saniye sonra bir kez) `src/githubSync.js` tarafından çekilip **hiçbir ek işlem yapılmadan, tüm kurulu müşterilerin "Yenilikler" paneline otomatik olarak** eklenir (bkz. "Güncelleme"). Commit mesajının **ilk satırı başlık**, varsa boş satırdan sonraki ilk paragraf **açıklama** olarak kullanılır (400 karaktere kırpılır).
