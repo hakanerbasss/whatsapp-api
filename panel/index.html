@@ -757,9 +757,12 @@ async function startConnect(method) {
 async function startConnectPairing() {
   const phone = await uiPrompt(t('a.connect.pairing_prompt'));
   if (!phone) return;
-  await apiFetch(`/api/admin/customers/${currentCustomerId}`, { method: 'PUT', body: JSON.stringify({ phone }) });
   document.getElementById('conn-content').innerHTML = `<div class="spin" style="width:30px;height:30px"></div><div style="color:var(--muted);margin-top:8px;font-size:13px">${t('a.connect.getting_code')}</div>`;
-  await apiFetch(`/api/admin/customers/${currentCustomerId}/connect`, { method: 'POST', body: JSON.stringify({ method: 'pairing', phone }) });
+  const r = await apiFetch(`/api/admin/customers/${currentCustomerId}/connect`, { method: 'POST', body: JSON.stringify({ method: 'pairing', phone }) });
+  if (r.error === 'invalid_phone' || r.error === 'country_code_missing') {
+    const hata = r.error === 'invalid_phone' ? 'a.connect.phone_invalid' : 'a.connect.country_code_missing';
+    document.getElementById('conn-content').innerHTML = `<div style="color:var(--red);font-size:13px">❌ ${t(hata)}</div>`;
+  }
 }
 
 async function disconnectWA() {

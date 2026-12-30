@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const db = require('./database');
 const wa = require('./whatsapp');
+const { baglantiNumarasi } = require('./telefon');
 const scheduler = require('./scheduler');
 const backup = require('./backup');
 const githubSync = require('./githubSync');
@@ -316,8 +317,15 @@ app.post('/api/admin/customers/:id/reset-token', adminAuth, (req, res) => {
 
 // Admin — WhatsApp bağlantı başlat
 app.post('/api/admin/customers/:id/connect', adminAuth, async (req, res) => {
-  const { method } = req.body; // qr | pairing | phone_code
-  const result = await wa.startConnection(req.params.id, method || 'qr');
+  const { method, phone } = req.body; // qr | pairing | phone_code
+  let numara = null;
+  if (method === 'pairing') {
+    const sonuc = baglantiNumarasi(phone || db.getCustomerById(req.params.id)?.phone);
+    if (sonuc.hata) return res.status(400).json({ error: sonuc.hata });
+    numara = sonuc.numara;
+    db.updateCustomer(req.params.id, { phone: numara });
+  }
+  const result = await wa.startConnection(req.params.id, method || 'qr', numara);
   res.json(result);
 });
 
@@ -1161,10 +1169,14 @@ app.post('/api/send/bulk', customerAuth, async (req, res) => {
 // ── MÜŞTERİ WhatsApp BAĞLANTI ─────────────────────────────────────
 app.post('/api/connect', customerAuth, async (req, res) => {
   const { method, phone } = req.body;
-  if (method === 'pairing' && phone) {
-    db.updateCustomer(req.customer.id, { phone });
+  let numara = null;
+  if (method === 'pairing') {
+    const sonuc = baglantiNumarasi(phone || req.customer.phone);
+    if (sonuc.hata) return res.status(400).json({ error: sonuc.hata });
+    numara = sonuc.numara;
+    db.updateCustomer(req.customer.id, { phone: numara });
   }
-  const result = await wa.startConnection(req.customer.id, method || 'qr');
+  const result = await wa.startConnection(req.customer.id, method || 'qr', numara);
   res.json(result);
 });
 

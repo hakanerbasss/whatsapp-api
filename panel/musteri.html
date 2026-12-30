@@ -895,13 +895,17 @@ async function startConnect(method) {
   if (method === 'pairing') {
     phone = await uiPrompt(t('m.wa.pairing_prompt'));
     if (!phone) return;
-    phone = phone.replace(/\D/g, '');
   }
-  await fetch('/api/connect', {
+  const yanit = await fetch('/api/connect', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-token': currentToken },
     body: JSON.stringify({ method, phone })
   });
+  if (yanit.status === 400) {
+    const hata = (await yanit.json()).error === 'country_code_missing' ? 'm.wa.country_code_missing' : 'm.wa.phone_invalid';
+    box.innerHTML = `<div style="color:var(--red);font-size:13px">❌ ${t(hata)}</div>`;
+    return;
+  }
   const evtSource = new EventSource('/api/connect/events?token=' + currentToken);
   evtSource.onmessage = (e) => {
     const data = JSON.parse(e.data);
